@@ -75,8 +75,9 @@
             <label>Category<input id="pCategory" maxlength="60" placeholder="Shirt / Kurti / Jeans" autocomplete="off" autocomplete="off"></label>
             <label>Size<input id="pSize" maxlength="20" placeholder="M, L, 32, Free" autocomplete="off" autocomplete="off"></label>
             <label>Colour<input id="pColor" maxlength="40" placeholder="Blue" autocomplete="off" autocomplete="off"></label>
-            <label>Selling price (₹) *<input id="pPrice" type="number" min="0" step="0.01" required placeholder="Enter selling price"></label>
             <label>Purchase price (₹) *<input id="pCost" type="number" min="0" step="0.01" required placeholder="Enter purchase price"></label>
+            <label>Percentage (%)<input id="pMarkup" type="number" min="0" step="0.01" value="0" placeholder="Enter percentage"></label>
+            <label>Selling price (₹) *<input id="pPrice" type="number" min="0" step="0.01" required placeholder="Auto calculated" readonly></label>
             <label>Opening stock *<input id="pStock" type="number" min="0" step="1" required placeholder="Enter opening stock"></label>
             <label>Low-stock alert at<input id="pLow" type="number" min="0" step="1" value="0"></label>
           </div>
@@ -86,7 +87,7 @@
       </div>
       <div class="panel">
         <div class="toolbar product-search-toolbar"><input id="productSearch" placeholder="Search product name…" aria-label="Search product name"><input id="productPriceSearch" type="number" min="0" step="0.01" placeholder="Search exact selling price (₹)" aria-label="Search exact selling price"><button id="selectAllStockTagsBtn" class="btn secondary">Select all shown for tags</button><button id="goSelectedStockTagsBtn" class="btn primary">Price tags for selected</button><button id="exportProductsBtn" class="btn secondary">Export CSV</button></div>
-        <div class="table-wrap"><table><thead><tr><th>Tag</th><th>Product</th><th>Size / Colour</th><th>Barcode / Code</th><th>Cost</th><th>Price</th><th>Stock</th><th>Actions</th></tr></thead><tbody id="productsBody"></tbody></table></div>
+        <div class="table-wrap"><table><thead><tr><th>Tag</th><th>Product</th><th>Size / Colour</th><th>Barcode / Code</th><th>Cost</th><th>Price</th><th>Stock</th><th>Added date &amp; time</th><th>Edited date &amp; time</th><th>Actions</th></tr></thead><tbody id="productsBody"></tbody></table></div>
         <p id="productCount" class="small muted"></p>
       </div>
     </section>
@@ -115,6 +116,7 @@
         <label>Scan barcode / enter product code
           <div class="scan-row"><input id="scanInput" autocomplete="off" placeholder="Cursor yahan rakhein, phir scan karein"><button id="addByCodeBtn" class="btn primary">Add</button></div>
         </label>
+        <div id="barcodeProductDetails" class="panel hidden" style="margin-top:12px;background:#f8fbff" aria-live="polite"></div>
         <div class="manual-add panel" style="margin-top:14px;background:#f8faff">
           <h3>Product name se add karein</h3>
           <div class="form-grid">
@@ -178,6 +180,8 @@
             <label>Shop name<input id="sName" required maxlength="100" placeholder="JHARKHAND TRADE CENTER"></label>
             <label>Phone (optional)<input id="sPhone" maxlength="30" placeholder="Mobile number"></label>
             <label>Address (optional)<input id="sAddress" maxlength="180" placeholder="Shop address"></label>
+            <label>GST Number (optional)<input id="sGst" maxlength="15" placeholder="GSTIN"></label>
+            <label>Udyam Registration Number (optional)<input id="sUdyam" maxlength="30" placeholder="UDYAM-XX-00-0000000"></label>
             <label>Tag style<select id="sTagStyle"><option value="professional">Professional</option><option value="simple">Simple</option></select></label>
           </div>
           <div class="actions"><button class="btn primary" type="submit">Save settings</button></div>

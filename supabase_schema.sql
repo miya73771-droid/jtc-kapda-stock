@@ -12,6 +12,7 @@ create table if not exists public.products (
   sku text not null,
   barcode text not null,
   cost_price numeric(12,2) not null default 0 check (cost_price >= 0),
+  markup_percent numeric(7,2) not null default 0 check (markup_percent >= 0),
   selling_price numeric(12,2) not null default 0 check (selling_price >= 0),
   stock_qty integer not null default 0 check (stock_qty >= 0),
   low_stock_at integer not null default 2 check (low_stock_at >= 0),
@@ -25,6 +26,8 @@ create table if not exists public.shop_settings (
   shop_name text not null default 'My Clothing Store',
   phone text default '',
   address text default '',
+  gst_number text not null default '',
+  udyam_number text not null default '',
   tag_style text default 'professional',
   updated_at timestamptz not null default now()
 );
@@ -49,6 +52,26 @@ create table if not exists public.sale_items (
   line_total numeric(12,2) not null check (line_total >= 0),
   created_at timestamptz not null default now()
 );
+
+-- Safe upgrades for an existing JTC database.
+alter table public.products add column if not exists markup_percent numeric(7,2) not null default 0;
+alter table public.shop_settings add column if not exists gst_number text not null default '';
+alter table public.shop_settings add column if not exists udyam_number text not null default '';
+
+create or replace function public.jtc_set_product_updated_at()
+returns trigger language plpgsql as $$
+begin
+  if tg_op = 'INSERT' then
+    new.updated_at = new.created_at;
+  else
+    new.updated_at = now();
+  end if;
+  return new;
+end;
+$$;
+drop trigger if exists jtc_products_updated_at on public.products;
+create trigger jtc_products_updated_at before insert or update on public.products
+for each row execute function public.jtc_set_product_updated_at();
 
 alter table public.products enable row level security;
 alter table public.shop_settings enable row level security;

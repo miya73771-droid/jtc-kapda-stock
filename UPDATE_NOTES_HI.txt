@@ -37,3 +37,13 @@ SCROLL + INDIVIDUAL TAG UPDATE:
 - Price Tags khulte hi selected product card screen ke beech mein scroll/focus hoga.
 - Bulk checkbox selection aur Go to Price Tags button bhi rakhe gaye hain; bulk selection mein pehla selected product visible hoga.
 - Wholesale invoice, manual product details billing, Documents tab aur existing price tag list ko is update mein remove nahi kiya gaya.
+
+
+LATEST UPDATE: PURCHASE PERCENTAGE, PRODUCT AUDIT TIMES, BARCODE DETAILS
+- Add Product fields are ordered Purchase Price, Percentage, Selling Price.
+- Selling Price is read-only and calculated automatically from purchase price plus entered percentage.
+- Product rows show Added Date & Time and Edited Date & Time. The original created_at remains unchanged on edit.
+- Barcode scan displays shop name, product name/category, selling price, colour, size, barcode, shop address, GSTIN and Udyam number.
+- Shop Settings now stores GST number and Udyam registration number.
+- Udyam certificate uploads use private bucket `jtc-private-documents`.
+- Run `jtc_existing_database_update.sql` in Supabase SQL Editor for an existing project before publishing. This is a non-destructive schema/storage upgrade. Run `documents_storage_setup.sql` if you only need the Documents vault setup.

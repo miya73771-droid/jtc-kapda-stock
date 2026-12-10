@@ -2,7 +2,8 @@ KAPDA STOCK & BARCODE WEB APP - SETUP GUIDE (Hindi/Hinglish)
 ===========================================================
 
 IS VERSION MEIN KYA HAI
-- Product entry: name, category, size, colour, purchase/selling price, stock.
+- Product entry: name, category, size, colour, purchase price + percentage se automatic selling price, stock.
+- Product Added Date/Time aur Last Edited Date/Time.
 - Save par automatic unique internal barcode value.
 - Code 128 barcode ke saath A4 price tags print (simple/professional shop name).
 - Barcode scanner ya manually typed code se billing.
@@ -29,7 +30,8 @@ STEP 3: Database tables banayein
 1. Supabase Dashboard > SQL Editor > New query.
 2. supabase_schema.sql file ka poora content paste karein.
 3. Run dabayein. Agar SQL error aaye to error text save karein aur fix karayein.
-4. Authentication > Providers mein Email enabled rakhein.
+4. Agar aap pehle se JTC database use kar rahe hain, to SQL Editor mein `jtc_existing_database_update.sql` poora run karein. Isse existing products/data delete nahi honge; naye fields, timestamp trigger aur private Udyam document bucket setup honge.
+5. Authentication > Providers mein Email enabled rakhein.
 5. Authentication settings mein email confirmation on hai to signup ke baad email verify karna hoga.
 
 STEP 4: config.js edit karein
@@ -105,10 +107,20 @@ ACCOUNT / PASSWORD RECOVERY NOTES
 
 DOCUMENTS PRIVATE VAULT SETUP (required for Documents tab)
 1. Supabase Dashboard > SQL Editor > New query kholen.
-2. ZIP mein documents_storage_setup.sql file ka poora code copy karke run karein.
+2. ZIP mein `documents_storage_setup.sql` file ka poora code copy karke run karein. Agar `jtc_existing_database_update.sql` pehle run kiya hai to ye step optional hai.
 3. Isse private storage bucket, documents table aur per-account security policies banengi.
 4. Website mein login karke Documents tab se PDF/JPG/PNG (maximum 10 MB) upload karein.
 5. Public bucket ya public sharing links enable na karein. Har account sirf apne documents dekh sakta hai.
 
 A4 PRICE TAG UPDATE
 Tags are 40 mm wide x 50 mm tall, 4 columns x 5 rows (20 per A4 sheet) with cut guides. Print preview mein A4, portrait, 100% / actual size select karke pehle test page print karein.
+
+
+LATEST UPDATE: PRODUCT TIMESTAMPS, GST/UDYAM AND BARCODE DETAILS
+- Product form order: Purchase Price, Percentage, automatically calculated Selling Price.
+- Selling Price = Purchase Price + (Purchase Price × Percentage / 100).
+- Products list displays original Added Date/Time and separate Edited Date/Time. Original created_at is preserved; updates refresh updated_at.
+- Barcode scan result shows shop name/address, product name/category/size/colour, selling price, barcode, GST number and Udyam registration number.
+- Shop Settings includes GST Number and Udyam Registration Number.
+- Udyam certificate remains in Documents private vault. The bucket id is `jtc-private-documents`; run the included SQL setup to create it and account-isolated policies.
+- For existing cloud databases, run `jtc_existing_database_update.sql` before deploying the new app files. SQL upgrade preserves existing records.

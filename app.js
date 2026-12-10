@@ -6,7 +6,7 @@ const escapeHtml = s => String(s ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':
 const configured = !!(window.APP_CONFIG?.SUPABASE_URL && window.APP_CONFIG?.SUPABASE_ANON_KEY);
 let supa = null, user = null, demoMode = !configured, recoveryMode = false;
 let products = [], sales = [], cart = [], selectedLabels = new Map();
-let settings = {name:'JHARKHAND TRADE CENTER',phone:'',address:'',tagStyle:'professional'};
+let settings = {name:'JHARKHAND TRADE CENTER',phone:'',address:'',gstNumber:'',udyamNumber:'',tagStyle:'professional'};
 const localKey='kapda_barcode_demo_v1';
 let localData = {products:[],sales:[],settings};
 let toastTimer;
@@ -41,7 +41,7 @@ async function loadCloud(){
     if(pr.error)throw pr.error;if(sr.error)throw sr.error;
     products=(pr.data||[]).map(p=>({...p,barcode:p.barcode||p.sku}));
     sales=(sr.data||[]).map(s=>({...s,items:s.sale_items?.reduce((a,x)=>a+Number(x.quantity),0)||0}));
-    if(st.data)settings={name:st.data.shop_name||'JHARKHAND TRADE CENTER',phone:st.data.phone||'',address:st.data.address||'',tagStyle:st.data.tag_style||'professional'};
+    if(st.data)settings={name:st.data.shop_name||'JHARKHAND TRADE CENTER',phone:st.data.phone||'',address:st.data.address||'',gstNumber:st.data.gst_number||'',udyamNumber:st.data.udyam_number||'',tagStyle:st.data.tag_style||'professional'};
     renderAll();
   }catch(e){toast('Cloud data load nahi hua: '+e.message,true)}
 }
@@ -52,16 +52,29 @@ async function cloudSaveProduct(p){
 }
 async function persistSettings(){
   if(demoMode){saveLocal();return}
-  const r=await supa.from('shop_settings').upsert({user_id:user.id,shop_name:settings.name,phone:settings.phone,address:settings.address,tag_style:settings.tagStyle},{onConflict:'user_id'});
+  const r=await supa.from('shop_settings').upsert({user_id:user.id,shop_name:settings.name,phone:settings.phone,address:settings.address,gst_number:settings.gstNumber||'',udyam_number:settings.udyamNumber||'',tag_style:settings.tagStyle},{onConflict:'user_id'});
   if(r.error)throw r.error;
 }
 function newBarcode(){return 'KD'+Date.now().toString().slice(-9)+Math.floor(Math.random()*90+10)}
 function productFromForm(){
-  return {name:$('pName').value.trim(),category:$('pCategory').value.trim(),size:$('pSize').value.trim(),color:$('pColor').value.trim(),cost_price:Number($('pCost').value),selling_price:Number($('pPrice').value),stock_qty:Math.floor(Number($('pStock').value)),low_stock_at:Math.floor(Number($('pLow').value||0))};
+  const cost=Number($('pCost').value||0),markup=Number($('pMarkup').value||0);
+  const selling=Math.round((cost+(cost*markup/100))*100)/100;
+  $('pPrice').value=selling.toFixed(2);
+  return {name:$('pName').value.trim(),category:$('pCategory').value.trim(),size:$('pSize').value.trim(),color:$('pColor').value.trim(),cost_price:cost,markup_percent:markup,selling_price:selling,stock_qty:Math.floor(Number($('pStock').value)),low_stock_at:Math.floor(Number($('pLow').value||0))};
+}
+function formatDateTime(value){
+  if(!value)return 'Not available';
+  const d=new Date(value);if(Number.isNaN(d.getTime()))return 'Not available';
+  return d.toLocaleString('en-IN',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:true});
+}
+function updateCalculatedSellingPrice(){
+  const cost=Number($('pCost').value||0),markup=Number($('pMarkup').value||0);
+  if($('pCost').value===''){$('pPrice').value='';return;}
+  $('pPrice').value=(Math.round((cost+cost*markup/100)*100)/100).toFixed(2);
 }
 function renderAll(){ $('shopTitle').textContent=settings.name||'Kapda Stock';fillSettings();renderDashboard();renderProducts();renderLabels();renderSales();renderCart();fillBillingProductNames();}
 function fillBillingProductNames(){const dl=$('billProductNames');if(dl)dl.innerHTML=[...new Set(products.map(p=>p.name).filter(Boolean))].sort().map(n=>`<option value="${escapeHtml(n)}"></option>`).join('');}
-function fillSettings(){$('sName').value=settings.name||'';$('sPhone').value=settings.phone||'';$('sAddress').value=settings.address||'';$('sTagStyle').value=settings.tagStyle||'professional'}
+function fillSettings(){$('sName').value=settings.name||'';$('sPhone').value=settings.phone||'';$('sAddress').value=settings.address||'';$('sGst').value=settings.gstNumber||'';$('sUdyam').value=settings.udyamNumber||'';$('sTagStyle').value=settings.tagStyle||'professional'}
 function renderDashboard(){
   $('statProducts').textContent=products.length;
   $('statUnits').textContent=products.reduce((a,p)=>a+Number(p.stock_qty||0),0);
@@ -81,7 +94,7 @@ function renderProducts(){
  const q=$('productSearch').value;
  const priceQ=$('productPriceSearch').value;
  const rows=products.filter(p=>matchesNameAndExactPrice(p,q,priceQ));
- $('productsBody').innerHTML=rows.map(p=>`<tr><td><input type="checkbox" class="stock-tag-check" data-stock-tag="${escapeHtml(p.id)}" aria-label="${escapeHtml(p.name)} tag select" ${selectedLabels.has(String(p.id))?'checked':''}></td><td><strong>${escapeHtml(p.name)}</strong><br><span class="muted">${escapeHtml(p.category||'')}</span></td><td>${escapeHtml(p.size||'—')} / ${escapeHtml(p.color||'—')}</td><td class="code">${escapeHtml(p.barcode||p.sku||'')}</td><td>${money(p.cost_price)}</td><td>${money(p.selling_price)}</td><td class="${Number(p.stock_qty)<=Number(p.low_stock_at??0)?'stock-low':''}">${Number(p.stock_qty||0)}</td><td><div class="row-actions"><button class="tiny-btn" data-edit="${escapeHtml(p.id)}">Edit</button><button class="tiny-btn" data-tag-one="${escapeHtml(p.id)}">Tag</button></div></td></tr>`).join('');
+ $('productsBody').innerHTML=rows.map(p=>`<tr><td><input type="checkbox" class="stock-tag-check" data-stock-tag="${escapeHtml(p.id)}" aria-label="${escapeHtml(p.name)} tag select" ${selectedLabels.has(String(p.id))?'checked':''}></td><td><strong>${escapeHtml(p.name)}</strong><br><span class="muted">${escapeHtml(p.category||'')}</span></td><td>${escapeHtml(p.size||'—')} / ${escapeHtml(p.color||'—')}</td><td class="code">${escapeHtml(p.barcode||p.sku||'')}</td><td>${money(p.cost_price)}</td><td>${money(p.selling_price)}</td><td class="${Number(p.stock_qty)<=Number(p.low_stock_at??0)?'stock-low':''}">${Number(p.stock_qty||0)}</td><td class="small">${formatDateTime(p.created_at)}</td><td class="small">${p.updated_at&&Math.floor(new Date(p.updated_at).getTime()/1000)>Math.floor(new Date(p.created_at||0).getTime()/1000)?formatDateTime(p.updated_at):'Not Edited'}</td><td><div class="row-actions"><button class="tiny-btn" data-edit="${escapeHtml(p.id)}">Edit</button><button class="tiny-btn" data-tag-one="${escapeHtml(p.id)}">Tag</button></div></td></tr>`).join('');
  $('productCount').textContent=`${rows.length} of ${products.length} products · ${selectedLabels.size} tag selections`;
  $('productsBody').querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>editProduct(b.dataset.edit));
  $('productsBody').querySelectorAll('[data-tag-one]').forEach(b=>b.onclick=()=>{const id=String(b.dataset.tagOne);selectedLabels.set(id,selectedLabels.get(id)||1);goToPriceTagProduct(id);});
@@ -110,7 +123,7 @@ function renderProductFormMatches(){
  if(addBtn)addBtn.onclick=()=>{
    $('productId').value='';
    $('productFormTitle').textContent='Add another product';
-   $('pCost').value='';$('pPrice').value='';$('pStock').value='';$('pLow').value='0';
+   $('pCost').value='';$('pMarkup').value='0';$('pPrice').value='';$('pStock').value='';$('pLow').value='0';
    $('barcodePreview').textContent='Naye product ko save karte waqt naya unique barcode milega.';
    $('pCost').focus();
  };
@@ -123,7 +136,7 @@ function setupProductFieldSuggestions(){
 function showProductForm(p=null){
  $('productForm').reset();$('productId').value=p?.id||'';$('productFormTitle').textContent=p?'Edit product':'Add product';
  $('pName').value=p?.name||'';$('pCategory').value=p?.category||'';$('pSize').value=p?.size||'';$('pColor').value=p?.color||'';
- $('pCost').value=p?.cost_price??'';$('pPrice').value=p?.selling_price??'';$('pStock').value=p?.stock_qty??'';$('pLow').value=p?.low_stock_at??0;
+ $('pCost').value=p?.cost_price??'';$('pMarkup').value=(p&&Number(p.cost_price)>0&&(Number(p.markup_percent||0)===0||p.markup_percent==null)&&Number(p.selling_price)!==Number(p.cost_price)?Math.max(0,((Number(p.selling_price)-Number(p.cost_price))/Number(p.cost_price))*100).toFixed(2):(p?.markup_percent??'0'));$('pPrice').value=p?.selling_price??'';$('pStock').value=p?.stock_qty??'';$('pLow').value=p?.low_stock_at??0;if(!p)updateCalculatedSellingPrice();
  $('barcodePreview').textContent=p?`Barcode: ${p.barcode||p.sku}`:'Naya unique barcode save karte waqt banega.';
  $('productFormPanel').classList.remove('hidden');setupProductFieldSuggestions();renderProductFormMatches();$('pName').focus();
 }
@@ -133,7 +146,7 @@ async function submitProduct(e){
  const id=$('productId').value;const old=products.find(x=>String(x.id)===String(id));
  p.barcode=old?.barcode||old?.sku||newBarcode();p.sku=p.barcode;
  try{
-  if(demoMode){p.id=old?.id||crypto.randomUUID();p.created_at=old?.created_at||new Date().toISOString();products=old?products.map(x=>x.id===p.id?p:x):[p,...products];saveLocal();}
+  if(demoMode){p.id=old?.id||crypto.randomUUID();p.created_at=old?.created_at||new Date().toISOString();p.updated_at=old?new Date().toISOString():null;products=old?products.map(x=>x.id===p.id?p:x):[p,...products];saveLocal();}
   else {const saved=await cloudSaveProduct({...p,id:old?.id});products=old?products.map(x=>String(x.id)===String(saved.id)?saved:x):[saved,...products];}
   $('productFormPanel').classList.add('hidden');renderAll();toast(old?'Product updated':'Product saved with barcode');
  }catch(err){toast('Save failed: '+err.message,true)}
@@ -172,10 +185,27 @@ function printMrpLabels(){
  window.print();
  setTimeout(()=>document.body.classList.remove('printing-mrp-labels'),800);
 }
+function showBarcodeProductDetails(p){
+ const host=$('barcodeProductDetails');if(!host)return;
+ host.classList.remove('hidden');
+ host.innerHTML=`<h3>Scanned Product Details</h3><div class="form-grid">
+ <div><strong>Shop name</strong><br>${escapeHtml(settings.name||'JHARKHAND TRADE CENTER')}</div>
+ <div><strong>Product name</strong><br>${escapeHtml(p.name||'')}</div>
+ <div><strong>Category</strong><br>${escapeHtml(p.category||'—')}</div>
+ <div><strong>Selling price</strong><br>${money(p.selling_price)}</div>
+ <div><strong>Colour</strong><br>${escapeHtml(p.color||'—')}</div>
+ <div><strong>Size</strong><br>${escapeHtml(p.size||'—')}</div>
+ <div><strong>Barcode / Product code</strong><br><span class="code">${escapeHtml(p.barcode||p.sku||'')}</span></div>
+ <div><strong>Shop address</strong><br>${escapeHtml(settings.address||'Not added')}</div>
+ <div><strong>GST number</strong><br>${escapeHtml(settings.gstNumber||'Not added')}</div>
+ <div><strong>Udyam registration number</strong><br>${escapeHtml(settings.udyamNumber||'Not added')}</div>
+ </div>`;
+}
 function addCartByCode(code){
  code=String(code||'').trim();if(!code)return;
  const p=products.find(p=>String(p.barcode||p.sku).toLowerCase()===code.toLowerCase()||String(p.sku||'').toLowerCase()===code.toLowerCase());
  if(!p){$('billingMessage').textContent='Product nahi mila. Pehle Products mein add karein.';toast('Barcode/product code nahi mila.',true);return}
+ showBarcodeProductDetails(p);
  const existing=cart.find(x=>String(x.id)===String(p.id));const qty=existing?existing.qty+1:1;
  if(qty>Number(p.stock_qty)){toast('Stock mein itni quantity nahi hai.',true);return}
  if(existing)existing.qty++;else cart.push({id:p.id,barcode:p.barcode||p.sku,name:p.name,size:p.size,color:p.color,price:Number(p.selling_price),qty:1});
@@ -208,7 +238,7 @@ async function checkout(){
  const sale={id:crypto.randomUUID(),receipt_no:'BILL-'+Date.now().toString().slice(-8),customer_name:$('customerName').value.trim(),total,created_at:new Date().toISOString(),items:cart.reduce((a,x)=>a+x.qty,0),lines:cart.map(x=>({...x}))};
  try{
   if(demoMode){
-   cart.forEach(x=>{const p=products.find(p=>String(p.id)===String(x.id));p.stock_qty=Number(p.stock_qty)-x.qty});
+   cart.forEach(x=>{const p=products.find(p=>String(p.id)===String(x.id));p.stock_qty=Number(p.stock_qty)-x.qty;p.updated_at=new Date().toISOString()});
    sales.unshift(sale);saveLocal();
   }else{
    const {data,error}=await supa.rpc('checkout_sale',{p_customer_name:sale.customer_name,p_items:cart.map(x=>({product_id:x.id,quantity:x.qty,unit_price:x.price}))});
@@ -260,7 +290,7 @@ $('documentForm').onsubmit=async e=>{
  try{const up=await supa.storage.from('jtc-private-documents').upload(path,file,{contentType:file.type,upsert:false});if(up.error)throw up.error;
  const ins=await supa.from('user_documents').insert({user_id:user.id,document_name:name,file_path:path,content_type:file.type,size_bytes:file.size});if(ins.error){await supa.storage.from('jtc-private-documents').remove([path]);throw ins.error}
  $('documentForm').reset();$('documentMessage').textContent='Document securely upload ho gaya.';toast('Document upload ho gaya.');await loadDocuments();
- }catch(err){$('documentMessage').textContent='Upload fail hua: '+err.message;toast('Upload fail hua: '+err.message,true)}finally{$('uploadDocumentBtn').disabled=false}
+ }catch(err){const msg=String(err.message||err);const detail=/bucket.*not found|not found.*bucket/i.test(msg)?'Storage bucket nahi mila. Supabase SQL Editor mein jtc_existing_database_update.sql ya documents_storage_setup.sql run karein.':'Upload fail hua: '+msg;$('documentMessage').textContent=detail;toast(detail,true)}finally{$('uploadDocumentBtn').disabled=false}
 };
 $('refreshDocumentsBtn').onclick=loadDocuments;
 function switchTab(tab){document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));document.querySelectorAll('.tab-content').forEach(s=>s.classList.toggle('hidden',s.id!=='tab-'+tab));if(tab==='billing')$('scanInput').focus();if(tab==='documents')loadDocuments()}
@@ -281,7 +311,7 @@ $('modalPrintTagsBtn').onclick=()=>{if(!selectedLabels.size){toast('Print karne 
 $('modalPrintMrpBtn').onclick=()=>{if(!selectedLabels.size){toast('Print karne ke liye product select karein.',true);return;}closeTagSelectionModal();printMrpLabels();};
 document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{if(b.dataset.tab==='labels')renderLabels();switchTab(b.dataset.tab)});
 document.querySelectorAll('[data-goto]').forEach(b=>b.onclick=()=>switchTab(b.dataset.goto));
-$('newProductBtn').onclick=()=>showProductForm();$('cancelProductBtn').onclick=()=>$('productFormPanel').classList.add('hidden');$('productForm').onsubmit=submitProduct;
+$('newProductBtn').onclick=()=>showProductForm();$('cancelProductBtn').onclick=()=>$('productFormPanel').classList.add('hidden');$('productForm').onsubmit=submitProduct; $('pCost').addEventListener('input',updateCalculatedSellingPrice);$('pMarkup').addEventListener('input',updateCalculatedSellingPrice);
 $('productSearch').oninput=renderProducts;$('productPriceSearch').oninput=renderProducts;
 function toggleShownTagSelection(searchId,priceId,buttonId,renderFn){
  const shown=products.filter(p=>matchesNameAndExactPrice(p,$(searchId).value,$(priceId).value));
@@ -298,7 +328,7 @@ $('selectAllLabelsBtn').onclick=()=>toggleShownTagSelection('labelSearch','label
 $('scanInput').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();addCartByCode($('scanInput').value)}};$('addByCodeBtn').onclick=()=>addCartByCode($('scanInput').value);
 $('addByDetailsBtn').onclick=addCartByDetails;$('billType').onchange=()=> $('wholesaleFields').classList.toggle('hidden',$('billType').value!=='wholesale');
 $('clearCartBtn').onclick=()=>{cart=[];renderCart()};$('checkoutBtn').onclick=checkout;
-$('settingsForm').onsubmit=async e=>{e.preventDefault();settings={name:$('sName').value.trim()||'My Clothing Store',phone:$('sPhone').value.trim(),address:$('sAddress').value.trim(),tagStyle:$('sTagStyle').value};try{await persistSettings();renderAll();toast('Settings saved.')}catch(err){toast(err.message,true)}};
+$('settingsForm').onsubmit=async e=>{e.preventDefault();settings={name:$('sName').value.trim()||'My Clothing Store',phone:$('sPhone').value.trim(),address:$('sAddress').value.trim(),gstNumber:$('sGst').value.trim(),udyamNumber:$('sUdyam').value.trim(),tagStyle:$('sTagStyle').value};try{await persistSettings();renderAll();toast('Settings saved.')}catch(err){toast(err.message,true)}};
 $('exportProductsBtn').onclick=()=>downloadCSV('kapda-products.csv',[['Name','Category','Size','Colour','Barcode','Cost','Selling price','Stock','Low stock at'],...products.map(p=>[p.name,p.category,p.size,p.color,p.barcode||p.sku,p.cost_price,p.selling_price,p.stock_qty,p.low_stock_at])]);
 $('exportSalesBtn').onclick=()=>downloadCSV('kapda-sales.csv',[['Bill','Date','Customer','Items','Total'],...sales.map(s=>[s.receipt_no,s.created_at,s.customer_name,s.items,s.total])]);
 function authEmail(){return $('authEmail').value.trim().toLowerCase()}
