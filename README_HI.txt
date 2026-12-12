@@ -1,4 +1,6 @@
-KAPDA STOCK & BARCODE WEB APP - SETUP GUIDE (Hindi/Hinglish)
+JTC COMBINED BUILD: Dark + Wholesale + Customer Delete + Device Wallpaper.
+
+JTC CONSOLIDATED BUILD - SETUP GUIDE (Hindi/Hinglish)
 ===========================================================
 
 IS VERSION MEIN KYA HAI
@@ -79,7 +81,7 @@ PRINTING NOTES
 
 LIMITATIONS / NEXT IMPROVEMENTS
 - This is a starter app, not a certified accounting/POS package.
-- Tax/GST invoice support nahi hai (aapne normal bill choose kiya).
+- Wholesale/Tax Invoice A4 format included hai; GST rates aur tax treatment ko apne accountant se verify karein.
 - Cloud mode mein product CRUD, settings, checkout and sales history are connected to Supabase.
 - Refunds, supplier purchase invoices, discounts, returns, cash drawer, printer-specific label templates, staff roles, audit log, automatic cloud backup schedule, and robust stock adjustment history abhi included nahi.
 - Cloud database ko live shop data se pehle test karein; first test sale data delete karna ho to manually dashboard se karna padega.
@@ -124,3 +126,18 @@ LATEST UPDATE: PRODUCT TIMESTAMPS, GST/UDYAM AND BARCODE DETAILS
 - Shop Settings includes GST Number and Udyam Registration Number.
 - Udyam certificate remains in Documents private vault. The bucket id is `jtc-private-documents`; run the included SQL setup to create it and account-isolated policies.
 - For existing cloud databases, run `jtc_existing_database_update.sql` before deploying the new app files. SQL upgrade preserves existing records.
+
+
+NAYA CUSTOMER DIRECTORY AUR WEBSITE SETTINGS UPDATE
+Is naye update mein customer_profiles table chahiye. Supabase SQL Editor mein is ZIP ke
+jtc_existing_database_update.sql ko dobara poora run karein. Yeh migration purane data ko
+delete nahi karti; customer_profiles table aur uski account-owner RLS policy add karti hai.
+
+GitHub par sirf index.html, app.js aur style.css replace karein. config.js ko bilkul na badlein.
+Customer details successful bill ke baad save hoti hain. Agli baar customer ka naam type/search
+karne par saved phone, GSTIN aur address auto-fill hote hain. Website appearance preferences
+browser ke local storage mein save hoti hain, isliye har device par alag set karni pad sakti hain.
+
+
+CONSOLIDATED BUILD NOTE
+Is ZIP ke UPDATE_NOTES_HI.txt mein sabhi 10 work areas aur current limitations ki consolidated checklist hai. Header Settings/Logout icon-only hain, Customers directory mein delete option hai, aur Products list ka independent scroll enabled hai. Device wallpaper local browser/device mein save hota hai; cloud sync nahi hota.

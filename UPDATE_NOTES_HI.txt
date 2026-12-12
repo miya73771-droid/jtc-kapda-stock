@@ -1,49 +1,52 @@
-JTC WEBSITE UPDATE: NAME + EXACT PRICE SEARCH
+JTC — CONSOLIDATED BASE BUILD (ALL 10 WORK AREAS)
 
-Products & Stock:
-- Minimum price aur Maximum price fields hata diye gaye hain.
-- Product Name aur Exact Selling Price ke do search fields hain.
-- Sirf naam: us naam se match hone wale products.
-- Sirf price: us exact selling price wale products.
-- Dono: naam aur exact price dono match karne wale products.
+Yeh ZIP aage ke updates ke liye ek consolidated starting point hai. Isme pehle ke available JTC update ZIPs ke latest combined build ko base banaya gaya hai. Existing app files, SQL migrations, Supabase config placeholder/current config, MRP aur normal price-tag code ko saath rakha gaya hai.
 
-Price Tags:
-- Wahi Name + Exact Price filter yahan bhi hai.
-- Select all shown bhi current dono filters ke hisaab se products select karta hai.
+1. PRODUCTS & STOCK
+- Purchase Price + Percentage se Selling Price auto-calculate.
+- Original Added Date/Time aur separate Edited Date/Time.
+- Product barcode, stock, search, edit, tag aur CSV export.
+- Product list ka apna internal scroll; dashboard page ka scroll alag.
 
-Price comparison rupees ke 2 decimal places tak hota hai. Search blank chhodne par us filter ko ignore kiya jata hai.
+2. BARCODE DETAILS
+- Scan result mein shop, product, category, size, colour, price, barcode, address, GST aur Udyam details.
 
+3. SHOP SETTINGS
+- Shop name, phone, address, GSTIN aur Udyam registration number.
 
-NAYA UPDATE:
-- Price Tags quantity box mein type karte hi checkbox automatic tick hota hai.
-- Checkbox ko baad mein tick karne par quantity box ka pehle se likha number preserve hota hai.
-- Add Product form mein Product Name type karne par us naam ke sabhi existing variants (category, size, colour, selling price) suggestion list mein dikhte hain.
-- Product Name suggestion chunne par us product ke category, size aur colour fields fill hote hain.
-- Category, Size aur Colour fields mein bhi pehle se maujood values ki suggestions aur matching product count dikhte hain.
+4. DOCUMENTS
+- Private account-based document vault; PDF/JPG/PNG upload, view/download aur delete.
+- Storage bucket: jtc-private-documents.
 
+5. BILLING & INVOICES
+- Retail bill aur Wholesale/Tax Invoice A4.
+- Wholesale invoice mein buyer, order/reference, dispatch, delivery, transporter, vehicle, driver, station/destination, GST, HSN/SAC, discount aur freight fields.
+- Retail aur wholesale print mein shop GST aur Udyam numbers.
 
-LATEST UPDATE:
-- Add Product form ke Product Name, Category, Size aur Colour fields me likhte hi neeche inline matching products ki list aayegi.
-- Match sabhi bhare hue fields ke basis par hota hai. Jaise Name + Category + Size + Colour sab bhare hain to chaaron match honge.
-- Floating/dark autocomplete popup hata diya gaya hai.
-- Matching product row par click karne se wahi product edit form me khulta hai.
-- '+ Add another product with these details' se wahi naam/category/size/colour rakhkar naya product add kar sakte hain. Naye product ko alag unique barcode milega.
-- JavaScript syntax check pass hua. Live Supabase account par end-to-end test abhi nahi hua.
+6. CUSTOMER DIRECTORY
+- Bill complete hone par customer details save; naam search/autofill.
+- Customers menu mein search, manual add, edit aur delete (confirmation ke saath).
+- Customer profiles account-scoped in Supabase.
 
+7. WEBSITE SETTINGS
+- Header mein icon-only Settings aur Logout buttons.
+- Light/Dark theme aur background colour options.
 
-SCROLL + INDIVIDUAL TAG UPDATE:
-- Products & Stock mein har product row ke Actions mein Tag button add kiya gaya.
-- Tag button dabane par wahi product Price Tags mein selected rahega.
-- Price Tags khulte hi selected product card screen ke beech mein scroll/focus hoga.
-- Bulk checkbox selection aur Go to Price Tags button bhi rakhe gaye hain; bulk selection mein pehla selected product visible hoga.
-- Wholesale invoice, manual product details billing, Documents tab aur existing price tag list ko is update mein remove nahi kiya gaya.
+8. BACKGROUND WALLPAPER
+- Device gallery/file picker se JPG/PNG/WEBP wallpaper (max 5 MB).
+- Wallpaper isi browser/device ke IndexedDB mein save hota hai; doosre device par sync nahi hota.
+- 3D/scenic preset background selector removed.
 
+9. SCROLLING & THEME
+- Product list independent scroll.
+- Dark theme ke app surfaces/forms/tables ke liye consistent styling.
 
-LATEST UPDATE: PURCHASE PERCENTAGE, PRODUCT AUDIT TIMES, BARCODE DETAILS
-- Add Product fields are ordered Purchase Price, Percentage, Selling Price.
-- Selling Price is read-only and calculated automatically from purchase price plus entered percentage.
-- Product rows show Added Date & Time and Edited Date & Time. The original created_at remains unchanged on edit.
-- Barcode scan displays shop name, product name/category, selling price, colour, size, barcode, shop address, GSTIN and Udyam number.
-- Shop Settings now stores GST number and Udyam registration number.
-- Udyam certificate uploads use private bucket `jtc-private-documents`.
-- Run `jtc_existing_database_update.sql` in Supabase SQL Editor for an existing project before publishing. This is a non-destructive schema/storage upgrade. Run `documents_storage_setup.sql` if you only need the Documents vault setup.
+10. SUPABASE / CLOUD
+- Existing schema, upgrade migration, customer_profiles table, private documents table/bucket aur RLS policies included.
+- Existing data preserve karne ke liye migration additive/idempotent design mein hai; phir bhi live project par SQL chalane se pehle backup rakhein.
+
+IMPORTANT
+- ZIP mein JTC_Website_Updated folder ke andar website files hain. GitHub Pages repository root mein isi folder ke andar ki files upload/replace karein.
+- Apne working Supabase config.js ko preserve karein. Browser mein sirf public anon/publishable key; service_role/secret key kabhi nahi.
+- Aapne existing project mein migration run karke private bucket banne aur document upload hone ki confirmation di thi. Agar migration pehle hi successfully run hai to bina zarurat SQL dobara run na karein.
+- Yeh code-level/syntax check wala package hai; live GitHub Pages + Supabase par har workflow ka end-to-end test abhi alag se karna hoga.

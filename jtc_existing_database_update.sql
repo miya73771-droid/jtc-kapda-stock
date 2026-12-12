@@ -47,3 +47,22 @@ create policy "JTC users upload own documents" on storage.objects for insert to 
 drop policy if exists "JTC users delete own documents" on storage.objects;
 create policy "JTC users delete own documents" on storage.objects for delete to authenticated
  using (bucket_id='jtc-private-documents' and (storage.foldername(name))[1]=auth.uid()::text);
+
+
+-- JTC customer directory: each signed-in shop owner can only access their own customers.
+create table if not exists public.customer_profiles (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  customer_name text not null check (char_length(trim(customer_name)) between 1 and 160),
+  phone text not null default '',
+  gstin text not null default '',
+  address text not null default '',
+  shipping_address text not null default '',
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  unique(user_id, customer_name)
+);
+alter table public.customer_profiles enable row level security;
+drop policy if exists "customers own rows" on public.customer_profiles;
+create policy "customers own rows" on public.customer_profiles
+for all to authenticated using (auth.uid() = user_id) with check (auth.uid() = user_id);

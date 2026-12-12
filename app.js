@@ -5,16 +5,16 @@ const money = n => '₹' + Number(n || 0).toLocaleString('en-IN',{minimumFractio
 const escapeHtml = s => String(s ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const configured = !!(window.APP_CONFIG?.SUPABASE_URL && window.APP_CONFIG?.SUPABASE_ANON_KEY);
 let supa = null, user = null, demoMode = !configured, recoveryMode = false;
-let products = [], sales = [], cart = [], selectedLabels = new Map();
+let products = [], sales = [], cart = [], customers = [], selectedLabels = new Map();
 let settings = {name:'JHARKHAND TRADE CENTER',phone:'',address:'',gstNumber:'',udyamNumber:'',tagStyle:'professional'};
 const localKey='kapda_barcode_demo_v1';
-let localData = {products:[],sales:[],settings};
+let localData = {products:[],sales:[],customers:[],settings};
 let toastTimer;
 
 function toast(msg,error=false){$('toast').textContent=msg;$('toast').classList.remove('hidden','error');if(error)$('toast').classList.add('error');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').classList.add('hidden'),3500)}
 function setConnection(text,good=false){$('connectionBadge').textContent=text;$('connectionBadge').className='badge '+(good?'good':'warn')}
-function loadLocal(){try{localData=JSON.parse(localStorage.getItem(localKey))||localData}catch{};products=localData.products||[];sales=localData.sales||[];settings={...settings,...localData.settings};}
-function saveLocal(){localData={products,sales,settings};localStorage.setItem(localKey,JSON.stringify(localData));}
+function loadLocal(){try{localData=JSON.parse(localStorage.getItem(localKey))||localData}catch{};products=localData.products||[];sales=localData.sales||[];customers=localData.customers||[];settings={...settings,...localData.settings};}
+function saveLocal(){localData={products,sales,customers,settings};localStorage.setItem(localKey,JSON.stringify(localData));}
 async function init(){
   if(configured && window.supabase){supa=window.supabase.createClient(window.APP_CONFIG.SUPABASE_URL,window.APP_CONFIG.SUPABASE_ANON_KEY);const {data}=await supa.auth.getSession();user=data.session?.user||null;supa.auth.onAuthStateChange((event,session)=>{if(event==='PASSWORD_RECOVERY'){recoveryMode=true;$('resetPanel').classList.remove('hidden');$('authPanel').classList.add('hidden');$('appPanel').classList.add('hidden');$('resetMessage').textContent='Naya password set kar sakte hain.';return;}user=session?.user||null;refreshAuth();if(user)loadCloud();});}
   else {loadLocal();setConnection('Demo mode · local only');$('setupNotice').classList.remove('hidden');}
@@ -26,7 +26,7 @@ function refreshAuth(){
   $('authPanel').classList.toggle('hidden',demoMode||!!user||recoveryMode);
   $('resetPanel').classList.toggle('hidden',!recoveryMode);
   $('appPanel').classList.toggle('hidden',!demoMode&&!user||recoveryMode);
-  $('logoutBtn').classList.toggle('hidden',!user);
+  $('logoutBtn').classList.toggle('hidden',!user);$('websiteSettingsBtn').classList.toggle('hidden',!user&&!demoMode);
   if(demoMode){$('authPanel').classList.add('hidden');$('appPanel').classList.remove('hidden');}
   if(user){setConnection('Cloud connected',true);$('setupNotice').classList.add('hidden');}
 }
@@ -41,6 +41,9 @@ async function loadCloud(){
     if(pr.error)throw pr.error;if(sr.error)throw sr.error;
     products=(pr.data||[]).map(p=>({...p,barcode:p.barcode||p.sku}));
     sales=(sr.data||[]).map(s=>({...s,items:s.sale_items?.reduce((a,x)=>a+Number(x.quantity),0)||0}));
+    const cr=await supa.from('customer_profiles').select('id,customer_name,phone,gstin,address,shipping_address,created_at,updated_at').order('customer_name');
+    if(cr.error){customers=[];console.warn('Customer directory migration pending:',cr.error.message)}else customers=cr.data||[];
+
     if(st.data)settings={name:st.data.shop_name||'JHARKHAND TRADE CENTER',phone:st.data.phone||'',address:st.data.address||'',gstNumber:st.data.gst_number||'',udyamNumber:st.data.udyam_number||'',tagStyle:st.data.tag_style||'professional'};
     renderAll();
   }catch(e){toast('Cloud data load nahi hua: '+e.message,true)}
@@ -72,8 +75,9 @@ function updateCalculatedSellingPrice(){
   if($('pCost').value===''){$('pPrice').value='';return;}
   $('pPrice').value=(Math.round((cost+cost*markup/100)*100)/100).toFixed(2);
 }
-function renderAll(){ $('shopTitle').textContent=settings.name||'Kapda Stock';fillSettings();renderDashboard();renderProducts();renderLabels();renderSales();renderCart();fillBillingProductNames();}
+function renderAll(){ $('shopTitle').textContent=settings.name||'Kapda Stock';fillSettings();renderDashboard();renderProducts();renderLabels();renderSales();renderCart();fillBillingProductNames();fillCustomerNames();renderCustomers();}
 function fillBillingProductNames(){const dl=$('billProductNames');if(dl)dl.innerHTML=[...new Set(products.map(p=>p.name).filter(Boolean))].sort().map(n=>`<option value="${escapeHtml(n)}"></option>`).join('');}
+function fillCustomerNames(){const dl=$('savedCustomerNames');if(dl)dl.innerHTML=customers.map(c=>`<option value="${escapeHtml(c.customer_name)}"></option>`).join('');}
 function fillSettings(){$('sName').value=settings.name||'';$('sPhone').value=settings.phone||'';$('sAddress').value=settings.address||'';$('sGst').value=settings.gstNumber||'';$('sUdyam').value=settings.udyamNumber||'';$('sTagStyle').value=settings.tagStyle||'professional'}
 function renderDashboard(){
   $('statProducts').textContent=products.length;
@@ -231,11 +235,45 @@ function renderCart(){
  $('cartBody').querySelectorAll('[data-plus]').forEach(b=>b.onclick=()=>{const x=cart[+b.dataset.plus],p=products.find(p=>String(p.id)===String(x.id));if(x.qty+1>Number(p.stock_qty)){toast('Stock limit reached.',true);return}x.qty++;renderCart()});
  $('cartBody').querySelectorAll('[data-remove]').forEach(b=>b.onclick=()=>{cart.splice(+b.dataset.remove,1);renderCart()});
 }
+
+function setCustomerFields(c){
+ if(!c)return;
+ $('customerName').value=c.customer_name||'';
+ $('customerPhone').value=c.phone||'';
+ $('customerGstin').value=c.gstin||'';
+ $('customerAddress').value=c.address||'';
+ $('buyerName').value=c.customer_name||'';
+ $('buyerPhone').value=c.phone||'';
+ $('buyerGstin').value=c.gstin||'';
+ $('buyerAddress').value=c.address||'';
+ $('shipName').value=c.customer_name||'';
+ $('shipAddress').value=c.shipping_address||c.address||'';
+}
+function findCustomerByName(name){
+ const q=String(name||'').trim().toLocaleLowerCase();
+ return q?customers.find(c=>String(c.customer_name||'').trim().toLocaleLowerCase()===q):null;
+}
+async function saveCustomerProfile(){
+ const name=($('customerName').value||$('buyerName').value||'').trim();
+ if(!$('customerName').value&&name)$('customerName').value=name;
+ if(!name)return;
+ const profile={customer_name:name,phone:$('customerPhone').value.trim()||$('buyerPhone').value.trim(),gstin:$('customerGstin').value.trim()||$('buyerGstin').value.trim(),address:$('customerAddress').value.trim()||$('buyerAddress').value.trim(),shipping_address:$('shipAddress').value.trim()};
+ const old=findCustomerByName(name);
+ if(demoMode){
+   if(old)Object.assign(old,profile);else customers.push({...profile,id:crypto.randomUUID()});
+   saveLocal();fillCustomerNames();return;
+ }
+ const {data,error}=await supa.from('customer_profiles').upsert({user_id:user.id,...profile},{onConflict:'user_id,customer_name'}).select().single();
+ if(error)throw error;
+ const idx=customers.findIndex(c=>String(c.customer_name).toLowerCase()===name.toLowerCase());
+ if(idx>=0)customers[idx]=data;else customers.push(data);
+ fillCustomerNames();
+}
 async function checkout(){
  if(!cart.length){toast('Bill mein pehle product add karein.',true);return}
  const total=cart.reduce((a,x)=>a+x.price*x.qty,0);
  for(const x of cart){const p=products.find(p=>String(p.id)===String(x.id));if(!p||x.qty>Number(p.stock_qty)){toast('Stock badal gaya hai. Cart dobara check karein.',true);return}}
- const sale={id:crypto.randomUUID(),receipt_no:'BILL-'+Date.now().toString().slice(-8),customer_name:$('customerName').value.trim(),total,created_at:new Date().toISOString(),items:cart.reduce((a,x)=>a+x.qty,0),lines:cart.map(x=>({...x}))};
+ const sale={id:crypto.randomUUID(),receipt_no:'BILL-'+Date.now().toString().slice(-8),customer_name:($('customerName').value||$('buyerName').value).trim(),total,created_at:new Date().toISOString(),items:cart.reduce((a,x)=>a+x.qty,0),lines:cart.map(x=>({...x}))};
  try{
   if(demoMode){
    cart.forEach(x=>{const p=products.find(p=>String(p.id)===String(x.id));p.stock_qty=Number(p.stock_qty)-x.qty;p.updated_at=new Date().toISOString()});
@@ -246,18 +284,84 @@ async function checkout(){
    sale.receipt_no=data?.receipt_no||sale.receipt_no;
    await loadCloud();
   }
-  printBill(sale);cart=[];$('customerName').value='';renderAll();toast('Sale complete. Stock update ho gaya.');
+  try{await saveCustomerProfile()}catch(profileError){toast('Sale save ho gayi, lekin customer directory save nahi hui. Updated Supabase SQL migration run karein. '+profileError.message,true)}
+  printBill(sale);cart=[];renderAll();toast('Sale complete. Stock update ho gaya.');
  }catch(e){toast('Sale save nahi hui: '+e.message,true)}
+}
+
+
+function renderCustomers(){
+ const q=($('customerDirectorySearch')?.value||'').trim().toLowerCase();
+ const rows=customers.filter(c=>[c.customer_name,c.phone,c.gstin,c.address].some(v=>String(v||'').toLowerCase().includes(q)));
+ const body=$('customersBody'); if(!body)return;
+ body.innerHTML=rows.map(c=>`<tr><td><strong>${escapeHtml(c.customer_name||'')}</strong></td><td>${escapeHtml(c.phone||'—')}</td><td>${escapeHtml(c.gstin||'—')}</td><td>${escapeHtml(c.address||'—')}</td><td><button class="tiny-btn" data-customer-edit="${escapeHtml(c.customer_name)}">Edit</button> <button class="tiny-btn danger" data-customer-delete="${escapeHtml(c.id||'')}" data-customer-name="${escapeHtml(c.customer_name||'')}">Delete</button></td></tr>`).join('')||'<tr><td colspan="5" class="empty">Koi customer nahi mila.</td></tr>';
+ body.querySelectorAll('[data-customer-edit]').forEach(b=>b.onclick=()=>{const c=findCustomerByName(b.dataset.customerEdit);if(!c)return;$('directoryName').value=c.customer_name||'';$('directoryPhone').value=c.phone||'';$('directoryGstin').value=c.gstin||'';$('directoryAddress').value=c.address||'';$('directoryShipping').value=c.shipping_address||'';});
+ body.querySelectorAll('[data-customer-delete]').forEach(b=>b.onclick=async()=>{const id=b.dataset.customerDelete;const name=b.dataset.customerName;if(!confirm(`\"${name}\" customer ko delete karna hai?`))return;try{if(demoMode){customers=customers.filter(c=>String(c.id)!==String(id));saveLocal();}else{if(!id)throw new Error('Customer ID nahi mila. List refresh karke dobara try karein.');const {error}=await supa.from('customer_profiles').delete().eq('id',id).eq('user_id',user.id);if(error)throw error;customers=customers.filter(c=>String(c.id)!==String(id));}fillCustomerNames();renderCustomers();toast('Customer deleted.');}catch(err){toast('Customer delete nahi hua: '+err.message,true)}});
+}
+async function saveDirectoryCustomer(e){
+ e.preventDefault();const name=$('directoryName').value.trim();if(!name)return;
+ const profile={customer_name:name,phone:$('directoryPhone').value.trim(),gstin:$('directoryGstin').value.trim(),address:$('directoryAddress').value.trim(),shipping_address:$('directoryShipping').value.trim()};
+ try{const old=findCustomerByName(name);if(demoMode){if(old)Object.assign(old,profile);else customers.push({...profile,id:crypto.randomUUID()});saveLocal();}
+ else{const {data,error}=await supa.from('customer_profiles').upsert({user_id:user.id,...profile},{onConflict:'user_id,customer_name'}).select().single();if(error)throw error;const i=customers.findIndex(c=>String(c.customer_name).toLowerCase()===name.toLowerCase());if(i>=0)customers[i]=data;else customers.push(data);}
+ fillCustomerNames();renderCustomers();$('customerDirectoryForm').reset();toast('Customer saved.');
+ }catch(err){toast('Customer save nahi hua: '+err.message,true)}
+}
+function amountInWordsIndian(value){
+ let n=Math.round(Number(value)||0);
+ if(!n)return 'Rupees Zero Only';
+ const one=['','One','Two','Three','Four','Five','Six','Seven','Eight','Nine','Ten','Eleven','Twelve','Thirteen','Fourteen','Fifteen','Sixteen','Seventeen','Eighteen','Nineteen'];
+ const ten=['','','Twenty','Thirty','Forty','Fifty','Sixty','Seventy','Eighty','Ninety'];
+ const two=x=>x<20?one[x]:ten[Math.floor(x/10)]+(x%10?' '+one[x%10]:'');
+ const three=x=>(x>=100?one[Math.floor(x/100)]+' Hundred'+(x%100?' ':''):'')+(x%100?two(x%100):'');
+ const parts=[];
+ const crore=Math.floor(n/10000000);n%=10000000;
+ const lakh=Math.floor(n/100000);n%=100000;
+ const thousand=Math.floor(n/1000);n%=1000;
+ const hundred=n;
+ if(crore)parts.push(three(crore)+' Crore');
+ if(lakh)parts.push(three(lakh)+' Lakh');
+ if(thousand)parts.push(three(thousand)+' Thousand');
+ if(hundred)parts.push(three(hundred));
+ return 'Rupees '+parts.join(' ')+' Only';
 }
 function printBill(s){
  const wholesale=$('billType')?.value==='wholesale';
- const rows=wholesale?s.lines.map(x=>`<tr><td>${escapeHtml(x.name)}</td><td>${escapeHtml($('invoiceHsn').value||'')}</td><td>General</td><td class="num">${x.qty}</td><td>${escapeHtml($('invoiceUnit').value||'Pcs.')}</td><td class="num">${money(x.price)}</td><td class="num">${Number($('invoiceDiscount').value||0).toFixed(2)}</td><td class="num">${money(x.price*(1-Number($('invoiceDiscount').value||0)/100))}</td><td class="num">${money(x.price*x.qty*(1-Number($('invoiceDiscount').value||0)/100))}</td></tr>`).join('') : s.lines.map(x=>`<tr><td>${escapeHtml(x.name)} ${escapeHtml(x.size||'')}</td><td>${x.qty}</td><td>${money(x.price*x.qty)}</td></tr>`).join('');
  const discount=Math.min(100,Math.max(0,Number($('invoiceDiscount')?.value||0)));
- const total=wholesale?s.lines.reduce((a,x)=>a+x.price*x.qty*(1-discount/100),0):s.total;
+ const taxRate=Math.max(0,Number($('invoiceTaxRate')?.value||0));
+ const freight=Math.max(0,Number($('invoiceFreight')?.value||0));
+ const taxable=wholesale?s.lines.reduce((a,x)=>a+x.price*x.qty*(1-discount/100),0):s.total;
+ const tax=wholesale?taxable*taxRate/100:0;
+ const grand=wholesale?taxable+tax+freight:s.total;
+ const gstRows=wholesale?(($('invoiceTaxType').value==='cgst')
+   ?`<tr><td colspan="8" class="right">CGST (${(taxRate/2).toFixed(2)}%)</td><td>${money(tax/2)}</td></tr><tr><td colspan="8" class="right">SGST (${(taxRate/2).toFixed(2)}%)</td><td>${money(tax/2)}</td></tr>`
+   :`<tr><td colspan="8" class="right">IGST (${taxRate.toFixed(2)}%)</td><td>${money(tax)}</td></tr>`):'';
+ const rows=wholesale?s.lines.map((x,i)=>`<tr><td>${i+1}</td><td>${escapeHtml(x.name)} ${escapeHtml(x.size||'')}</td><td>${escapeHtml($('invoiceHsn').value||'')}</td><td class="num">${x.qty}</td><td class="num">${money(x.price)}</td><td>${escapeHtml($('invoiceUnit').value||'Pcs.')}</td><td class="num">${discount.toFixed(2)}</td><td class="num">${money(x.price*x.qty*(1-discount/100))}</td></tr>`).join('') : s.lines.map(x=>`<tr><td>${escapeHtml(x.name)} ${escapeHtml(x.size||'')}</td><td>${x.qty}</td><td>${money(x.price*x.qty)}</td></tr>`).join('');
  if(wholesale){
-  $('printArea').innerHTML=`<div class="tax-invoice"><div class="inv-top"><div><b>GSTIN / UIN:</b> __________________</div><div class="copy">Original Copy</div></div><h2>WHOLESALE INVOICE</h2><h1>${escapeHtml(settings.name||'JHARKHAND TRADE CENTER')}</h1><p class="center">${escapeHtml(settings.address||'')}${settings.phone?' · '+escapeHtml(settings.phone):''}</p><div class="inv-meta"><div>Invoice No.: ${escapeHtml(s.receipt_no)}<br>Date: ${new Date(s.created_at).toLocaleDateString('en-IN')}<br>Place of Supply: Jharkhand (20)<br>Reverse Charge: N</div><div>GR/RR No.: ___________<br>Transport: ___________<br>Vehicle No.: ___________<br>Station: ___________</div></div><div class="party-grid"><div><b>Billed to:</b><br>${escapeHtml($('buyerName').value||s.customer_name||'Walk-in')}<br>${escapeHtml($('buyerAddress').value||'')}<br>GSTIN / UIN: ${escapeHtml($('buyerGstin').value||'')}</div><div><b>Shipped to:</b><br>${escapeHtml($('shipName').value||$('buyerName').value||s.customer_name||'Walk-in')}<br>${escapeHtml($('shipAddress').value||$('buyerAddress').value||'')}</div></div><table><thead><tr><th>S.N.</th><th>Description of Goods</th><th>HSN/SAC</th><th>Mill</th><th>Qty.</th><th>Unit</th><th>Rate</th><th>Disc %</th><th>Price</th><th>Amount (₹)</th></tr></thead><tbody>${s.lines.map((x,i)=>`<tr><td>${i+1}</td><td>${escapeHtml(x.name)} ${escapeHtml(x.size||'')}</td><td>${escapeHtml($('invoiceHsn').value||'')}</td><td>General</td><td>${x.qty}</td><td>${escapeHtml($('invoiceUnit').value||'Pcs.')}</td><td>${money(x.price)}</td><td>${discount.toFixed(2)}</td><td>${money(x.price*(1-discount/100))}</td><td>${money(x.price*x.qty*(1-discount/100))}</td></tr>`).join('')}</tbody></table><div class="inv-total">Total Qty: ${s.lines.reduce((a,x)=>a+x.qty,0)} ${escapeHtml($('invoiceUnit').value||'Pcs.')} <b>Grand Total: ${money(total)}</b></div><div class="inv-footer"><div><b>Terms & Conditions</b><br>1. Goods once sold will not be taken back.<br>2. Subject to Jharkhand jurisdiction only.</div><div><b>Receiver's Signature:</b><br><br><br><b>for ${escapeHtml(settings.name||'JHARKHAND TRADE CENTER')}</b></div></div></div>`;
+  const date=new Date(s.created_at);
+  $('printArea').innerHTML=`<div class="tax-invoice reference-invoice">
+   <div class="tax-copy">ORIGINAL FOR RECIPIENT</div>
+   <h2>TAX INVOICE</h2>
+   <div class="supplier-block"><strong>${escapeHtml(settings.name||'JHARKHAND TRADE CENTER')}</strong><br>${escapeHtml(settings.address||'')}${settings.phone?' · '+escapeHtml(settings.phone):''}<br><b>GSTIN/UIN:</b> ${escapeHtml(settings.gstNumber||'—')}<br><b>Udyam Registration No.:</b> ${escapeHtml(settings.udyamNumber||'—')}</div>
+   <div class="invoice-parties">
+    <div class="buyer-box"><b>Buyer</b><br>${escapeHtml($('buyerName').value||s.customer_name||'Walk-in')}<br>${escapeHtml($('buyerAddress').value||$('customerAddress').value||'')}<br><b>GSTIN/UIN:</b> ${escapeHtml($('buyerGstin').value||$('customerGstin').value||'—')}<br><b>Contact:</b> ${escapeHtml($('buyerPhone').value||$('customerPhone').value||'—')}</div>
+    <div class="invoice-ref-grid">
+     <div>Invoice No.<b>${escapeHtml(s.receipt_no)}</b></div><div>Dated<b>${date.toLocaleDateString('en-IN')}</b></div>
+     <div>Delivery Note<b>${escapeHtml($('invoiceDeliveryNote').value||'—')}</b></div><div>Mode/Terms of Payment<b>${escapeHtml($('invoicePaymentTerms').value||'—')}</b></div>
+     <div>Supplier's Ref.<b>${escapeHtml($('invoiceSupplierRef').value||'—')}</b></div><div>Other Reference(s)<b>${escapeHtml($('invoiceOtherRef').value||'—')}</b></div>
+     <div>Buyer's Order No.<b>${escapeHtml($('invoiceBuyerOrder').value||'—')}</b></div><div>Dated<b>${escapeHtml($('invoiceBuyerOrderDate').value||'—')}</b></div>
+     <div>Despatch Document No.<b>${escapeHtml($('invoiceDispatchDoc').value||'—')}</b></div><div>Delivery Note Date<b>${escapeHtml($('invoiceDeliveryDate').value||'—')}</b></div>
+     <div>Dispatched through<b>${escapeHtml($('invoiceDispatchedThrough').value||$('invoiceTransport').value||'—')}</b></div><div>Destination<b>${escapeHtml($('invoiceDestination').value||$('invoiceStation').value||'—')}</b></div>
+     <div>Vehicle / Driver<b>${escapeHtml([$('invoiceVehicleType').value,$('invoiceVehicleNo').value,$('invoiceDriver').value].filter(Boolean).join(' / ')||'—')}</b></div><div>Terms of Delivery<b>${escapeHtml($('invoiceTerms').value||'—')}</b></div>
+    </div>
+   </div>
+   <div class="invoice-table-wrap"><table class="reference-items"><thead><tr><th>Sl No.</th><th>Description of Goods</th><th>HSN/SAC</th><th>Quantity</th><th>Rate</th><th>Per</th><th>Disc. %</th><th>Amount (₹)</th></tr></thead><tbody>${rows}</tbody>
+   <tfoot><tr><td colspan="7" class="right">Taxable Amount</td><td>${money(taxable)}</td></tr>${gstRows}<tr><td colspan="7" class="right"><b>Freight Outward</b></td><td>${money(freight)}</td></tr><tr class="grand"><td colspan="7" class="right">Total</td><td>${money(grand)}</td></tr></tfoot></table></div>
+   <div class="words-line"><b>Amount Chargeable (in words):</b> ${escapeHtml(amountInWordsIndian(grand))}</div>
+   <div class="invoice-bottom"><div><b>Declaration</b><br>We declare that this invoice shows the actual price of the goods described and that all particulars are true and correct.<br><br><b>Terms & Conditions</b><br>Goods once sold will not be taken back. Subject to Jharkhand jurisdiction only.</div><div><b>Company's Bank Details</b><br>Bank Name: __________________<br>A/c No.: _____________________<br>Branch & IFSC: _______________<br><br><br>for ${escapeHtml(settings.name||'JHARKHAND TRADE CENTER')}<br><br>Authorised Signatory</div></div>
+   <div class="invoice-footnote">This is a Computer Generated Invoice</div>
+  </div>`;
  }else{
-  $('printArea').innerHTML=`<div class="bill-print"><h2>${escapeHtml(settings.name)}</h2><p style="text-align:center">${escapeHtml(settings.address||'')}${settings.phone?' · '+escapeHtml(settings.phone):''}</p><hr><p>Bill: ${escapeHtml(s.receipt_no)}</p><p>Date: ${new Date(s.created_at).toLocaleString('en-IN')}</p><p>Customer: ${escapeHtml(s.customer_name||'Walk-in')}</p><table><thead><tr><th>Item</th><th>Qty</th><th>Amount</th></tr></thead><tbody>${rows}</tbody></table><div class="total">Total: ${money(s.total)}</div><p style="text-align:center;margin-top:14px">Thank you. Visit again!</p></div>`;
+  $('printArea').innerHTML=`<div class="bill-print"><h2>${escapeHtml(settings.name)}</h2><p style="text-align:center">${escapeHtml(settings.address||'')}${settings.phone?' · '+escapeHtml(settings.phone):''}</p><p style="text-align:center"><b>GSTIN:</b> ${escapeHtml(settings.gstNumber||'—')} &nbsp; <b>Udyam Registration No.:</b> ${escapeHtml(settings.udyamNumber||'—')}</p><hr><p>Bill: ${escapeHtml(s.receipt_no)}</p><p>Date: ${new Date(s.created_at).toLocaleString('en-IN')}</p><p>Customer: ${escapeHtml(s.customer_name||'Walk-in')}</p><p>Mobile: ${escapeHtml($('customerPhone').value||'—')}<br>Address: ${escapeHtml($('customerAddress').value||'—')}<br>GSTIN/UIN: ${escapeHtml($('customerGstin').value||'—')}</p><table><thead><tr><th>Item</th><th>Qty</th><th>Amount</th></tr></thead><tbody>${rows}</tbody></table><div class="total">Total: ${money(s.total)}</div><p style="text-align:center;margin-top:14px">Thank you. Visit again!</p></div>`;
  }
  document.body.classList.remove('printing-labels');document.body.classList.add('printing-bill');window.print();setTimeout(()=>document.body.classList.remove('printing-bill'),800);
 }
@@ -293,7 +397,7 @@ $('documentForm').onsubmit=async e=>{
  }catch(err){const msg=String(err.message||err);const detail=/bucket.*not found|not found.*bucket/i.test(msg)?'Storage bucket nahi mila. Supabase SQL Editor mein jtc_existing_database_update.sql ya documents_storage_setup.sql run karein.':'Upload fail hua: '+msg;$('documentMessage').textContent=detail;toast(detail,true)}finally{$('uploadDocumentBtn').disabled=false}
 };
 $('refreshDocumentsBtn').onclick=loadDocuments;
-function switchTab(tab){document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));document.querySelectorAll('.tab-content').forEach(s=>s.classList.toggle('hidden',s.id!=='tab-'+tab));if(tab==='billing')$('scanInput').focus();if(tab==='documents')loadDocuments()}
+function switchTab(tab){document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));document.querySelectorAll('.tab-content').forEach(s=>s.classList.toggle('hidden',s.id!=='tab-'+tab));if(tab==='billing')$('scanInput').focus();if(tab==='documents')loadDocuments();if(tab==='customers')renderCustomers()}
 function renderTagSelectionModal(){
  const rows=[...selectedLabels.entries()].map(([id,qty])=>({p:products.find(x=>String(x.id)===String(id)),id:String(id),qty})).filter(x=>x.p);
  $('tagModalList').innerHTML=rows.length?rows.map(({p,id,qty})=>`<div class="tag-modal-row"><input type="checkbox" data-modal-tag-check="${escapeHtml(id)}" checked aria-label="${escapeHtml(p.name)} select"><div class="tag-modal-product"><strong>${escapeHtml(p.name||'')}</strong><small>${escapeHtml(p.category||'No category')} · ${escapeHtml(p.size||'No size')} · ${escapeHtml(p.color||'No colour')}</small><small>Price: ${money(p.selling_price)} · Barcode: ${escapeHtml(p.barcode||p.sku||'')}</small></div><label class="tag-modal-qty">Tags quantity<input type="number" min="1" max="100" value="${Math.max(1,Math.min(100,Number(qty)||1))}" data-modal-tag-qty="${escapeHtml(id)}"></label></div>`).join(''):'<p class="empty">Koi product select nahi hai. Popup band karke Products & Stock mein product select karein.</p>';
@@ -331,6 +435,44 @@ $('clearCartBtn').onclick=()=>{cart=[];renderCart()};$('checkoutBtn').onclick=ch
 $('settingsForm').onsubmit=async e=>{e.preventDefault();settings={name:$('sName').value.trim()||'My Clothing Store',phone:$('sPhone').value.trim(),address:$('sAddress').value.trim(),gstNumber:$('sGst').value.trim(),udyamNumber:$('sUdyam').value.trim(),tagStyle:$('sTagStyle').value};try{await persistSettings();renderAll();toast('Settings saved.')}catch(err){toast(err.message,true)}};
 $('exportProductsBtn').onclick=()=>downloadCSV('kapda-products.csv',[['Name','Category','Size','Colour','Barcode','Cost','Selling price','Stock','Low stock at'],...products.map(p=>[p.name,p.category,p.size,p.color,p.barcode||p.sku,p.cost_price,p.selling_price,p.stock_qty,p.low_stock_at])]);
 $('exportSalesBtn').onclick=()=>downloadCSV('kapda-sales.csv',[['Bill','Date','Customer','Items','Total'],...sales.map(s=>[s.receipt_no,s.created_at,s.customer_name,s.items,s.total])]);
+
+function applyWebsitePreferences(prefs){
+ const p={theme:prefs.theme||'light',colour:prefs.colour||'default'};
+ document.body.dataset.theme=p.theme;document.body.dataset.colour=p.colour;
+ $('siteTheme').value=p.theme;$('siteColour').value=p.colour;
+}
+const sitePrefsKey='jtc_website_preferences_v2';
+let sitePrefs={theme:'light',colour:'default'};
+try{sitePrefs={...sitePrefs,...JSON.parse(localStorage.getItem(sitePrefsKey)||'{}')}}catch(e){}
+applyWebsitePreferences(sitePrefs);
+const wallpaperDbName='jtc_device_wallpaper_db';
+function openWallpaperDb(){return new Promise((resolve,reject)=>{const req=indexedDB.open(wallpaperDbName,1);req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains('wallpapers'))req.result.createObjectStore('wallpapers')};req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)})}
+async function saveDeviceWallpaper(blob){const db=await openWallpaperDb();return new Promise((resolve,reject)=>{const tx=db.transaction('wallpapers','readwrite');tx.objectStore('wallpapers').put(blob,'active');tx.oncomplete=()=>{db.close();resolve()};tx.onerror=()=>{db.close();reject(tx.error)}})}
+async function getDeviceWallpaper(){const db=await openWallpaperDb();return new Promise((resolve,reject)=>{const req=db.transaction('wallpapers','readonly').objectStore('wallpapers').get('active');req.onsuccess=()=>{db.close();resolve(req.result||null)};req.onerror=()=>{db.close();reject(req.error)}})}
+async function removeDeviceWallpaper(){const db=await openWallpaperDb();return new Promise((resolve,reject)=>{const tx=db.transaction('wallpapers','readwrite');tx.objectStore('wallpapers').delete('active');tx.oncomplete=()=>{db.close();resolve()};tx.onerror=()=>{db.close();reject(tx.error)}})}
+let wallpaperObjectUrl=null;
+async function applyDeviceWallpaper(){try{const blob=await getDeviceWallpaper();if(wallpaperObjectUrl)URL.revokeObjectURL(wallpaperObjectUrl);wallpaperObjectUrl=blob?URL.createObjectURL(blob):null;document.body.classList.toggle('has-device-wallpaper',!!wallpaperObjectUrl);if(wallpaperObjectUrl)document.body.style.setProperty('--device-wallpaper',`url("${wallpaperObjectUrl}")`);else document.body.style.removeProperty('--device-wallpaper');$('wallpaperStatus').textContent=blob?'Custom wallpaper is active on this device.':'No custom wallpaper selected.';}catch(e){$('wallpaperStatus').textContent='Wallpaper storage is not available in this browser.'}}
+applyDeviceWallpaper();
+$('websiteSettingsBtn').onclick=()=>{$('websiteSettingsPanel').classList.toggle('hidden');};
+$('closeWebsiteSettingsBtn').onclick=()=>$('websiteSettingsPanel').classList.add('hidden');
+$('saveWebsiteSettingsBtn').onclick=()=>{
+ sitePrefs={theme:$('siteTheme').value,colour:$('siteColour').value};
+ localStorage.setItem(sitePrefsKey,JSON.stringify(sitePrefs));applyWebsitePreferences(sitePrefs);toast('Website appearance saved.');
+};
+$('wallpaperFile').addEventListener('change',async e=>{const file=e.target.files?.[0];if(!file)return;if(!file.type.startsWith('image/')){toast('Please choose an image file.',true);e.target.value='';return}if(file.size>5*1024*1024){toast('Wallpaper 5 MB se chhota hona chahiye.',true);e.target.value='';return}try{await saveDeviceWallpaper(file);await applyDeviceWallpaper();toast('Wallpaper saved on this device.')}catch(err){toast('Wallpaper save nahi hua. Browser storage check karein.',true)}e.target.value='';});
+$('removeWallpaperBtn').onclick=async()=>{try{await removeDeviceWallpaper();await applyDeviceWallpaper();toast('Wallpaper removed.')}catch(e){toast('Wallpaper remove nahi hua.',true)}};
+$('resetWebsiteSettingsBtn').onclick=async()=>{
+ sitePrefs={theme:'light',colour:'default'};
+ localStorage.setItem(sitePrefsKey,JSON.stringify(sitePrefs));applyWebsitePreferences(sitePrefs);
+ await removeDeviceWallpaper();await applyDeviceWallpaper();$('wallpaperFile').value='';toast('Default appearance restored.');
+};
+$('customerName').addEventListener('change',()=>{const c=findCustomerByName($('customerName').value);if(c){setCustomerFields(c);toast('Customer details auto-filled.')}});
+$('customerName').addEventListener('input',()=>{const c=findCustomerByName($('customerName').value);if(c)setCustomerFields(c);});
+$('buyerName').addEventListener('change',()=>{const c=findCustomerByName($('buyerName').value);if(c){setCustomerFields(c);$('buyerName').value=c.customer_name;}else $('customerName').value=$('buyerName').value;});
+$('buyerName').addEventListener('input',()=>{if(!$('customerName').value||$('customerName').value===$('buyerName').value)$('customerName').value=$('buyerName').value;});
+$('customerPhone').addEventListener('input',()=>{$('buyerPhone').value=$('customerPhone').value;});
+$('customerGstin').addEventListener('input',()=>{$('buyerGstin').value=$('customerGstin').value;});
+$('customerAddress').addEventListener('input',()=>{$('buyerAddress').value=$('customerAddress').value;});
 function authEmail(){return $('authEmail').value.trim().toLowerCase()}
 function authReady(){if(!supa){$('authMessage').textContent='Cloud setup nahi hai. config.js aur Supabase setup check karein.';return false}if(!authEmail()){ $('authMessage').textContent='Pehle email address bharein.';return false }return true}
 $('loginBtn').onclick=async()=>{if(!authReady())return;const password=$('authPassword').value;if(!password){$('authMessage').textContent='Password bharein.';return} $('loginBtn').disabled=true;try{const {error}=await supa.auth.signInWithPassword({email:authEmail(),password});$('authMessage').textContent=error?friendlyAuthError(error.message):'Login successful.';if(error)toast(friendlyAuthError(error.message),true)}catch(e){$('authMessage').textContent=friendlyAuthError(e.message)}finally{$('loginBtn').disabled=false}};

@@ -10,7 +10,7 @@
 <header class="topbar">
   <div><div class="brand-mark">JTC</div></div>
   <div class="brand-copy"><h1 id="shopTitle">Kapda Stock</h1><p>Barcode · Price Tags · Stock · Billing</p></div>
-  <div class="top-actions"><span id="connectionBadge" class="badge warn">Setup required</span><button id="logoutBtn" class="btn ghost hidden">Logout</button></div>
+  <div class="top-actions"><span id="connectionBadge" class="badge warn">Setup required</span><button id="websiteSettingsBtn" class="btn secondary icon-only hidden" type="button" aria-label="Settings" title="Settings">⚙</button><button id="logoutBtn" class="btn ghost icon-only hidden" type="button" aria-label="Logout" title="Logout">↪</button></div>
 </header>
 
 <main class="wrap">
@@ -42,11 +42,22 @@
   </section>
 
   <section id="appPanel" class="hidden">
+    <section id="websiteSettingsPanel" class="panel hidden website-settings-panel">
+      <div class="page-heading"><div><h2>Settings</h2><p class="muted">Theme, colour aur apne device ka wallpaper set karein.</p></div><button id="closeWebsiteSettingsBtn" class="btn ghost" type="button">Close</button></div>
+      <div class="form-grid">
+        <label>Theme<select id="siteTheme"><option value="light">Light</option><option value="dark">Dark</option></select></label>
+        <label>Background Colour<select id="siteColour"><option value="default">Default</option><option value="red">Red</option><option value="blue">Blue</option><option value="green">Green</option><option value="purple">Purple</option><option value="orange">Orange</option><option value="black">Charcoal</option></select></label>
+        <label>Background Wallpaper<input id="wallpaperFile" type="file" accept="image/*"></label>
+      </div>
+      <p class="small muted">Wallpaper isi device aur isi browser mein save hoga. Gallery se JPG, PNG ya WEBP image chun sakte hain (max 5 MB).</p><div class="actions"><button id="removeWallpaperBtn" class="btn ghost" type="button">Remove wallpaper</button><span id="wallpaperStatus" class="small muted" aria-live="polite">No custom wallpaper selected.</span></div>
+      <div class="actions"><button id="saveWebsiteSettingsBtn" class="btn primary" type="button">Save Website Settings</button><button id="resetWebsiteSettingsBtn" class="btn ghost" type="button">Reset</button></div>
+    </section>
     <nav class="tabs" aria-label="Main sections">
       <button class="tab active" data-tab="dashboard">Overview</button>
       <button class="tab" data-tab="products">Products & Stock</button>
       <button class="tab" data-tab="labels">Price Tags</button>
       <button class="tab" data-tab="billing">Billing</button>
+      <button class="tab" data-tab="customers">Customers</button>
       <button class="tab" data-tab="sales">Sales History</button>
       <button class="tab" data-tab="documents">Documents</button>
       <button class="tab" data-tab="settings">Shop Settings</button>
@@ -87,7 +98,7 @@
       </div>
       <div class="panel">
         <div class="toolbar product-search-toolbar"><input id="productSearch" placeholder="Search product name…" aria-label="Search product name"><input id="productPriceSearch" type="number" min="0" step="0.01" placeholder="Search exact selling price (₹)" aria-label="Search exact selling price"><button id="selectAllStockTagsBtn" class="btn secondary">Select all shown for tags</button><button id="goSelectedStockTagsBtn" class="btn primary">Price tags for selected</button><button id="exportProductsBtn" class="btn secondary">Export CSV</button></div>
-        <div class="table-wrap"><table><thead><tr><th>Tag</th><th>Product</th><th>Size / Colour</th><th>Barcode / Code</th><th>Cost</th><th>Price</th><th>Stock</th><th>Added date &amp; time</th><th>Edited date &amp; time</th><th>Actions</th></tr></thead><tbody id="productsBody"></tbody></table></div>
+        <div class="table-wrap product-list-scroll" tabindex="0" aria-label="Scrollable product list"><table><thead><tr><th>Tag</th><th>Product</th><th>Size / Colour</th><th>Barcode / Code</th><th>Cost</th><th>Price</th><th>Stock</th><th>Added date &amp; time</th><th>Edited date &amp; time</th><th>Actions</th></tr></thead><tbody id="productsBody"></tbody></table></div>
         <p id="productCount" class="small muted"></p>
       </div>
     </section>
@@ -131,11 +142,32 @@
           <h3>Bill Type</h3>
           <label style="max-width:300px">Invoice format<select id="billType"><option value="retail">Retail Bill</option><option value="wholesale">Wholesale / Tax Invoice (A4)</option></select></label>
           <div id="wholesaleFields" class="form-grid hidden" style="margin-top:14px">
-            <label>Buyer / Billed To<input id="buyerName" placeholder="Customer / Firm name"></label>
+            <label>Buyer / Billed To<input id="buyerName" list="savedCustomerNames" placeholder="Customer / Firm name"></label>
             <label>Buyer GSTIN / UIN<input id="buyerGstin" placeholder="GSTIN (optional)"></label>
+            <label>Buyer Phone<input id="buyerPhone" placeholder="Mobile / Phone"></label>
             <label>Billing Address<textarea id="buyerAddress" rows="2" placeholder="Full billing address"></textarea></label>
-            <label>Shipped To<input id="shipName" placeholder="Ship-to name (optional)"></label>
-            <label>Shipping Address<textarea id="shipAddress" rows="2" placeholder="Shipping address"></textarea></label>
+            
+            
+            
+            <label>Transporter / Transport Name<input id="invoiceTransport" placeholder="Transporter / company name"></label>
+            <label>Vehicle Type<input id="invoiceVehicleType" placeholder="Truck / Pickup / Van etc."></label>
+            <label>Vehicle Number<input id="invoiceVehicleNo" placeholder="Vehicle registration number"></label>
+            <label>Driver / Person Carrying Goods<input id="invoiceDriver" placeholder="Driver / receiver name"></label>
+            <label>Station / Delivery Station<input id="invoiceStation" placeholder="Station / destination"></label>
+            <label>Delivery Note<input id="invoiceDeliveryNote" placeholder="Delivery note"></label>
+            <label>Mode / Terms of Payment<input id="invoicePaymentTerms" placeholder="Cash / Credit / payment terms"></label>
+            <label>Other Reference(s)<input id="invoiceOtherRef" placeholder="Other reference"></label>
+            <label>Supplier's Reference<input id="invoiceSupplierRef" placeholder="Supplier reference"></label>
+            <label>Buyer's Order No.<input id="invoiceBuyerOrder" placeholder="Buyer's order number"></label>
+            <label>Buyer's Order Date<input id="invoiceBuyerOrderDate" type="date"></label>
+            <label>Dispatch Document No.<input id="invoiceDispatchDoc" placeholder="Dispatch document number"></label>
+            <label>Delivery Note Date<input id="invoiceDeliveryDate" type="date"></label>
+            <label>Dispatched Through<input id="invoiceDispatchedThrough" placeholder="Transport / courier / own vehicle"></label>
+            <label>Destination<input id="invoiceDestination" placeholder="Destination"></label>
+            <label>Terms of Delivery<input id="invoiceTerms" placeholder="Terms of delivery"></label>
+            <label>GST Rate (%)<input id="invoiceTaxRate" type="number" min="0" max="100" step="0.01" value="0"></label>
+            <label>Tax Type<select id="invoiceTaxType"><option value="igst">IGST</option><option value="cgst">CGST + SGST</option></select></label>
+            <label>Freight Outward (₹)<input id="invoiceFreight" type="number" min="0" step="0.01" value="0"></label>
             <label>HSN / SAC Code<input id="invoiceHsn" placeholder="HSN/SAC"></label>
             <label>Unit<input id="invoiceUnit" value="Pcs."></label>
             <label>Discount %<input id="invoiceDiscount" type="number" min="0" max="100" step="0.01" value="0"></label>
@@ -143,11 +175,34 @@
         </div>
         <p id="billingMessage" class="small muted"></p>
         <div class="table-wrap"><table><thead><tr><th>Product</th><th>Price</th><th>Qty</th><th>Line total</th><th></th></tr></thead><tbody id="cartBody"></tbody></table></div>
-        <div class="bill-bottom"><label>Customer name (optional)<input id="customerName" placeholder="Customer"></label><div class="bill-total"><span>Total</span><strong id="cartTotal">₹0.00</strong></div></div>
+        <div class="panel customer-panel hidden" style="margin-top:14px"><h3>Customer Details / ग्राहक की जानकारी</h3><div class="form-grid">
+          <label>Customer / Firm Name (search or add)<input id="customerName" list="savedCustomerNames" placeholder="Customer name type karein"><datalist id="savedCustomerNames"></datalist></label>
+          <label>Mobile Number<input id="customerPhone" type="tel" placeholder="Customer mobile"></label>
+          <label>GSTIN / UIN<input id="customerGstin" placeholder="GSTIN (optional)"></label>
+          <label>Billing Address<input id="customerAddress" placeholder="Full address"></label>
+        </div><p class="small muted">Pehli baar details bhar kar bill banayein. Agli baar customer ka naam search karne par details auto-fill hongi.</p></div>
+        <div class="bill-bottom"><div class="bill-total"><span>Total</span><strong id="cartTotal">₹0.00</strong></div></div>
         <div class="actions right"><button id="clearCartBtn" class="btn ghost">Clear cart</button><button id="checkoutBtn" class="btn primary">Complete sale & print bill</button></div>
       </div>
     </section>
 
+    <section id="tab-customers" class="tab-content hidden">
+      <div class="page-heading"><div><h2>Customer's</h2><p class="muted">Saved customer directory. Naam search karke details dekhein ya naya customer add karein.</p></div></div>
+      <div class="panel">
+        <h3>Add / Update Customer</h3>
+        <form id="customerDirectoryForm" class="form-grid">
+          <label>Customer / Firm Name<input id="directoryName" required placeholder="Customer name"></label>
+          <label>Mobile Number<input id="directoryPhone" type="tel" placeholder="Mobile number"></label>
+          <label>GSTIN / UIN<input id="directoryGstin" placeholder="GSTIN / UIN"></label>
+          <label>Billing Address<textarea id="directoryAddress" rows="2" placeholder="Full address"></textarea></label>
+          <label>Shipping Address<textarea id="directoryShipping" rows="2" placeholder="Shipping address (optional)"></textarea></label>
+          <div style="display:flex;align-items:end"><button class="btn primary" type="submit">Save Customer</button></div>
+        </form>
+      </div>
+      <div class="panel"><div class="page-heading"><h3>Saved Customers</h3><input id="customerDirectorySearch" placeholder="Search customer name / phone"></div>
+        <div class="table-wrap"><table><thead><tr><th>Customer / Firm</th><th>Mobile</th><th>GSTIN / UIN</th><th>Address</th><th>Action</th></tr></thead><tbody id="customersBody"></tbody></table></div>
+      </div>
+    </section>
     <section id="tab-sales" class="tab-content hidden">
       <div class="page-heading"><div><h2>Sales History</h2><p class="muted">Recent sales and bill totals.</p></div><button id="exportSalesBtn" class="btn secondary">Export CSV</button></div>
       <div class="panel"><div class="table-wrap"><table><thead><tr><th>Bill no.</th><th>Date</th><th>Customer</th><th>Items</th><th>Total</th></tr></thead><tbody id="salesBody"></tbody></table></div><p id="salesCount" class="small muted"></p></div>

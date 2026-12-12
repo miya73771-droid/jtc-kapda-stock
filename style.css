@@ -361,3 +361,104 @@
 .tag-modal-footer{display:flex;justify-content:space-between;align-items:center;gap:12px;border-top:1px solid #e5eaf2;padding-top:12px}.tag-modal-footer .actions{display:flex;gap:8px;flex-wrap:wrap}
 body.tag-modal-open{overflow:hidden}
 @media(max-width:560px){.tag-modal{padding:8px}.tag-modal-card{max-height:94vh;padding:12px}.tag-modal-row{grid-template-columns:20px minmax(0,1fr);gap:8px}.tag-modal-qty{grid-column:2;max-width:150px}.tag-modal-footer{align-items:flex-start;flex-direction:column}.tag-modal-footer .actions{width:100%}.tag-modal-footer .btn{flex:1}}
+
+
+/* Website appearance preferences */
+body[data-theme="dark"]{--ink:#edf2ff;--muted:#b2bfd4;--line:#34435c;--paper:#18243a;--bg:#0b1424;--blue2:#24395f}
+body[data-theme="dark"] .tabs{background:#1c2b43}
+body[data-theme="dark"] .tab{color:#c7d3e7}
+body[data-theme="dark"] .tab.active,body[data-theme="dark"] .panel,body[data-theme="dark"] .stat{background:#18243a;color:#edf2ff}
+body[data-theme="dark"] input,body[data-theme="dark"] select,body[data-theme="dark"] textarea{background:#101b2e;color:#edf2ff;border-color:#465671}
+body[data-theme="dark"] th{background:#22314a;color:#d6e0f0}
+body[data-colour="red"]{--bg:#fff1f1;--blue:#c62828;--blue2:#ffe1e1}
+body[data-colour="blue"]{--bg:#edf5ff;--blue:#1769c2;--blue2:#dcecff}
+body[data-colour="green"]{--bg:#edfaf2;--blue:#16804a;--blue2:#d8f3e2}
+body[data-colour="purple"]{--bg:#f5efff;--blue:#7040b8;--blue2:#e9ddff}
+body[data-colour="orange"]{--bg:#fff5e9;--blue:#c56b16;--blue2:#ffead2}
+body[data-colour="black"]{--bg:#20242b;--blue:#53657e;--blue2:#dbe2ed}
+body[data-scene="mountain"]{background:linear-gradient(180deg,#8cc8ef 0%,#dceefa 48%,#e8f0e8 49%,#b6c8ad 100%);background-attachment:fixed}
+body[data-scene="ocean"]{background:linear-gradient(180deg,#9bd5f4 0%,#d6f0fa 42%,#2f9dc8 43%,#12638e 100%);background-attachment:fixed}
+body[data-scene="forest"]{background:radial-gradient(ellipse at 50% 15%,#d7efc5 0%,transparent 42%),linear-gradient(135deg,#b4d5aa,#4d8964 58%,#244c3c);background-attachment:fixed}
+body[data-scene="sunset"]{background:linear-gradient(180deg,#f7a56d 0%,#f8d4a1 45%,#8b789b 70%,#35445e 100%);background-attachment:fixed}
+body[data-scene="mountain"] .panel,body[data-scene="ocean"] .panel,body[data-scene="forest"] .panel,body[data-scene="sunset"] .panel{backdrop-filter:blur(5px);background:rgba(255,255,255,.88)}
+.website-settings-panel{border:2px solid var(--blue)}
+.customer-panel h3{margin-bottom:8px}
+.tax-invoice.reference-invoice{font:8.2pt Arial,sans-serif;color:#111;width:190mm;margin:0 auto;background:#fff;padding:4mm}
+.reference-invoice h2{text-align:center;font-size:12pt;margin:3px 0 6px}
+.reference-invoice .tax-copy{text-align:right;font-size:8pt;font-style:italic}
+.reference-invoice .supplier-block{text-align:center;border:1px solid #555;padding:5px;line-height:1.4}
+.reference-invoice .supplier-block strong{font-size:15pt}
+.reference-invoice .invoice-parties{display:grid;grid-template-columns:1fr 1fr;border:1px solid #555;border-top:0}
+.reference-invoice .buyer-box{padding:7px;border-right:1px solid #555;min-height:95px;line-height:1.45}
+.reference-invoice .invoice-ref-grid{display:grid;grid-template-columns:1fr 1fr}
+.reference-invoice .invoice-ref-grid>div{padding:4px 5px;border-bottom:1px solid #bbb;border-left:1px solid #bbb;min-height:31px;font-size:7.2pt}
+.reference-invoice .invoice-ref-grid b{display:block;font-size:7.4pt;overflow-wrap:anywhere}
+.reference-invoice .invoice-table-wrap{width:100%;overflow:visible}
+.reference-invoice table.reference-items{width:100%;min-width:0;border-collapse:collapse;font-size:7pt;margin:0}
+.reference-invoice .reference-items th,.reference-invoice .reference-items td{border:1px solid #555;padding:4px 3px;vertical-align:top}
+.reference-invoice .reference-items th{background:#fff;color:#111;text-align:center;white-space:normal}
+.reference-invoice .reference-items .right{text-align:right}
+.reference-invoice .reference-items .grand td{font-weight:bold;font-size:9pt}
+.reference-invoice .words-line{border:1px solid #555;border-top:0;padding:7px;font-size:8pt}
+.reference-invoice .invoice-bottom{display:grid;grid-template-columns:1fr 1fr;border:1px solid #555;border-top:0;min-height:125px}
+.reference-invoice .invoice-bottom>div{padding:8px;line-height:1.5}
+.reference-invoice .invoice-bottom>div+div{border-left:1px solid #555}
+.reference-invoice .invoice-footnote{text-align:center;font-size:7pt;padding:5px}
+@media print{
+ body.printing-bill #printArea .reference-invoice{display:block!important;width:190mm;margin:0 auto;padding:0}
+ body.printing-bill #printArea .reference-invoice table{min-width:0}
+}
+@media(max-width:700px){.top-actions{gap:5px}.top-actions .btn{padding:7px 9px;font-size:11px}}
+
+
+/* Consistent dark theme: all app surfaces, including inline-styled panels */
+body[data-theme="dark"]{background:#0b1220!important;color:#edf2f7!important;--ink:#edf2f7;--muted:#aebbd0;--line:#34445d;--paper:#172338;--bg:#0b1220;--blue2:#233653}
+body[data-theme="dark"] .wrap,
+body[data-theme="dark"] .tab-content,
+body[data-theme="dark"] .page-heading,
+body[data-theme="dark"] .panel,
+body[data-theme="dark"] .stat,
+body[data-theme="dark"] .manual-add,
+body[data-theme="dark"] .customer-panel,
+body[data-theme="dark"] .website-settings-panel,
+body[data-theme="dark"] .document-card,
+body[data-theme="dark"] .modal-card,
+body[data-theme="dark"] .tag-modal-card{background:#172338!important;color:#edf2f7!important;border-color:#34445d!important}
+body[data-theme="dark"] .tabs{background:#1b2a42!important}
+body[data-theme="dark"] .tab{color:#d6e0ee!important}
+body[data-theme="dark"] .tab.active{background:#304663!important;color:#fff!important}
+body[data-theme="dark"] label,
+body[data-theme="dark"] h1,body[data-theme="dark"] h2,body[data-theme="dark"] h3,
+body[data-theme="dark"] strong,body[data-theme="dark"] th,
+body[data-theme="dark"] .brand-copy{color:#edf2f7}
+body[data-theme="dark"] p,body[data-theme="dark"] small,body[data-theme="dark"] .muted{color:#aebbd0!important}
+body[data-theme="dark"] input,body[data-theme="dark"] select,body[data-theme="dark"] textarea{background:#0d192b!important;color:#f4f7fb!important;border-color:#465a77!important}
+body[data-theme="dark"] input::placeholder,body[data-theme="dark"] textarea::placeholder{color:#8fa1bb!important}
+body[data-theme="dark"] table{background:#172338!important;color:#edf2f7!important}
+body[data-theme="dark"] td{border-color:#34445d!important;color:#e4ebf5}
+body[data-theme="dark"] th{background:#253852!important;color:#f3f6fb!important}
+body[data-theme="dark"] tr:nth-child(even) td{background:#1b2a40}
+body[data-theme="dark"] .topbar{background:#101a2b!important}
+body[data-theme="dark"] .empty{color:#aebbd0!important}
+body[data-theme="dark"] .scan-row,body[data-theme="dark"] .bill-bottom{color:#edf2f7}
+body[data-theme="dark"] .btn.secondary,body[data-theme="dark"] .tiny-btn{background:#263a56!important;color:#edf2f7!important;border-color:#455a78!important}
+body[data-theme="dark"] .table-wrap{border-color:#34445d!important}
+@media print{
+ body[data-theme="dark"] #printArea,body[data-theme="dark"] #printArea *{color:#111!important;background:#fff!important}
+}
+
+
+/* Device-selected wallpaper support; dark theme overlay remains readable. */
+body.has-device-wallpaper{background-image:linear-gradient(rgba(245,247,251,.82),rgba(245,247,251,.82)),var(--device-wallpaper);background-size:cover;background-position:center;background-attachment:fixed}
+body.has-device-wallpaper[data-theme="dark"]{background-image:linear-gradient(rgba(8,17,31,.82),rgba(8,17,31,.82)),var(--device-wallpaper)}
+/* Scenic/3D CSS scenes are intentionally disabled; wallpaper is user-selected instead. */
+body[data-scene]{background-color:var(--bg);background-image:none!important}
+@media(max-width:760px){.product-list-scroll{max-height:calc(100vh - 300px);min-height:180px}}
+
+
+/* Consolidated UI fixes: independent product-list scrolling and compact header icons. */
+.product-list-scroll{max-height:calc(100vh - 330px);min-height:220px;overflow:auto;overscroll-behavior:contain;border:1px solid var(--line);border-radius:10px}
+.product-list-scroll table{margin:0}
+.product-list-scroll thead th{position:sticky;top:0;z-index:2}
+.icon-only{width:42px;height:42px;min-width:42px;padding:0!important;display:inline-grid;place-items:center;font-size:21px!important;line-height:1;border-radius:10px}
+@media(max-width:760px){.product-list-scroll{max-height:calc(100vh - 285px);min-height:180px}.icon-only{width:38px;height:38px;min-width:38px}}
