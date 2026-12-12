@@ -462,3 +462,179 @@ body[data-scene]{background-color:var(--bg);background-image:none!important}
 .product-list-scroll thead th{position:sticky;top:0;z-index:2}
 .icon-only{width:42px;height:42px;min-width:42px;padding:0!important;display:inline-grid;place-items:center;font-size:21px!important;line-height:1;border-radius:10px}
 @media(max-width:760px){.product-list-scroll{max-height:calc(100vh - 285px);min-height:180px}.icon-only{width:38px;height:38px;min-width:38px}}
+
+
+/* JTC transparent section layout: keep borders and useful controls, remove large white slabs. */
+:root{--paper:transparent;--bg:transparent}
+body{background-color:transparent!important;background-image:var(--device-wallpaper,none);background-attachment:fixed;background-size:cover;background-position:center}
+.wrap{background:transparent}
+.panel,.stat,.notice,.website-settings-panel,.admin-account-section{background:rgba(255,255,255,.10)!important;backdrop-filter:blur(2px);box-shadow:none!important}
+.panel{border:1px solid rgba(75,85,99,.55)!important}
+.stat{border:1px solid rgba(75,85,99,.45)!important}
+.tabs{background:transparent!important;border:1px solid #687386;border-radius:12px;padding:5px}
+.tab{background:transparent!important;color:#111827!important;border:1px solid transparent!important}
+.tab.active{background:transparent!important;color:#111827!important;border-color:#374151!important;box-shadow:none!important}
+.tab:hover{border-color:#9ca3af!important}
+.table-wrap,.product-list-scroll{background:transparent!important}
+table,tbody,tr,td{background:transparent!important}
+th{background:rgba(148,163,184,.12)!important}
+.admin-account-section{margin-top:18px;padding:14px 0 0;border-top:1px solid var(--line)}
+.admin-account-section h3{margin:0 0 6px}
+.admin-email-row{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+body[data-theme="dark"] .panel,body[data-theme="dark"] .stat,body[data-theme="dark"] .notice,body[data-theme="dark"] .admin-account-section{background:rgba(15,23,42,.18)!important;color:inherit}
+body[data-theme="dark"] .tab{color:#f3f4f6!important}
+body[data-theme="dark"] .tab.active{color:#fff!important;border-color:#cbd5e1!important}
+
+/* Admin email stays at the top of Settings; show only the signed-in email. */
+.admin-account-section{margin:0 0 14px!important;padding:8px 0!important;border:0!important;background:transparent!important}
+.admin-account-section .admin-email-row{margin:0!important;font-weight:700}
+.admin-account-section #adminLoginEmail{overflow-wrap:anywhere}
+/* Keep the selected wallpaper crisp: no blur or frosted-glass effect on sections. */
+.panel,.stat,.notice,.website-settings-panel,.admin-account-section,
+body[data-scene="mountain"] .panel,body[data-scene="ocean"] .panel,
+body[data-scene="forest"] .panel,body[data-scene="sunset"] .panel{
+  backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+}
+
+
+/* Product table header: clear wallpaper, stronger typography */
+.product-list-scroll thead th{
+  background:transparent!important;
+  color:#172033!important;
+  font-weight:800!important;
+  font-style:italic!important;
+  letter-spacing:.02em;
+  text-shadow:0 1px 0 rgba(255,255,255,.45);
+  border-bottom:2px solid rgba(23,32,51,.48)!important;
+  padding-top:14px;
+  padding-bottom:14px;
+}
+body[data-theme="dark"] .product-list-scroll thead th{
+  color:#f4f6fb!important;
+  text-shadow:none;
+  border-bottom-color:rgba(244,246,251,.5)!important;
+}
+
+
+/* Product list: keep column headings fixed; scroll every product row strictly below them. */
+.product-list-scroll{
+  position:relative!important;
+  overflow:auto!important;
+  isolation:isolate;
+  overscroll-behavior:contain;
+  scrollbar-gutter:stable;
+}
+.product-list-scroll table{
+  border-collapse:separate!important;
+  border-spacing:0!important;
+  margin:0!important;
+}
+.product-list-scroll thead{
+  position:sticky!important;
+  top:0!important;
+  z-index:20!important;
+}
+.product-list-scroll thead th{
+  position:sticky!important;
+  top:0!important;
+  z-index:21!important;
+  background:rgba(245,247,251,.98)!important;
+  background-clip:padding-box!important;
+  box-shadow:0 2px 0 rgba(23,32,51,.22)!important;
+}
+body[data-theme="dark"] .product-list-scroll thead th{
+  background:rgba(23,35,56,.99)!important;
+  box-shadow:0 2px 0 rgba(220,230,245,.22)!important;
+}
+.product-list-scroll tbody{position:relative;z-index:1}
+
+
+/* FINAL WALLPAPER VISIBILITY FIX: show the selected device wallpaper at full clarity. */
+html, body { min-height:100%; }
+body,
+body.has-device-wallpaper,
+body[data-scene],
+body.has-device-wallpaper[data-theme="dark"] {
+  background-color:transparent!important;
+  background-image:var(--device-wallpaper,none)!important;
+  background-repeat:no-repeat!important;
+  background-position:center center!important;
+  background-size:cover!important;
+  background-attachment:fixed!important;
+}
+/* No tint, blur, or frosted-glass layer may sit between the wallpaper and viewer. */
+*, *::before, *::after {
+  -webkit-backdrop-filter:none!important;
+  backdrop-filter:none!important;
+}
+.panel,.stat,.notice,.website-settings-panel,.admin-account-section,
+.wrap,.tabs,.table-wrap,.product-list-scroll {
+  background-color:transparent!important;
+  -webkit-backdrop-filter:none!important;
+  backdrop-filter:none!important;
+  box-shadow:none!important;
+}
+
+
+/* FINAL READABILITY BALANCE: crisp wallpaper outside, readable opaque work surfaces. */
+body.has-device-wallpaper,
+body.has-device-wallpaper[data-theme="dark"]{
+  background-image:var(--device-wallpaper,none)!important;
+  background-color:transparent!important;
+  background-repeat:no-repeat!important;
+  background-position:center center!important;
+  background-size:cover!important;
+  background-attachment:fixed!important;
+}
+/* Work panels must not let wallpaper show through text or rows. */
+body:not([data-theme="dark"]) .panel,
+body:not([data-theme="dark"]) .stat,
+body:not([data-theme="dark"]) .notice,
+body:not([data-theme="dark"]) .website-settings-panel,
+body:not([data-theme="dark"]) .modal-card,
+body:not([data-theme="dark"]) .tag-modal-card,
+body:not([data-theme="dark"]) .customer-panel,
+body:not([data-theme="dark"]) .manual-add,
+body:not([data-theme="dark"]) .document-card,
+body:not([data-theme="dark"]) .table-wrap,
+body:not([data-theme="dark"]) .product-list-scroll{
+  background:rgba(255,255,255,.94)!important;
+  color:#172033!important;
+  box-shadow:0 2px 12px rgba(15,23,42,.08)!important;
+}
+body:not([data-theme="dark"]) table{background:rgba(255,255,255,.98)!important;color:#172033!important}
+body:not([data-theme="dark"]) thead th{background:#edf1f6!important;color:#172033!important}
+body:not([data-theme="dark"]) tbody tr,
+body:not([data-theme="dark"]) tbody td{background:rgba(255,255,255,.97)!important;color:#172033!important}
+body:not([data-theme="dark"]) input,
+body:not([data-theme="dark"]) select,
+body:not([data-theme="dark"]) textarea{background:#fff!important;color:#172033!important;border-color:#cbd5e1!important}
+body:not([data-theme="dark"]) .muted,
+body:not([data-theme="dark"]) small,
+body:not([data-theme="dark"]) p{color:#596579}
+/* Dark theme keeps the same clear wallpaper, with solid dark work surfaces. */
+body[data-theme="dark"] .panel,
+body[data-theme="dark"] .stat,
+body[data-theme="dark"] .notice,
+body[data-theme="dark"] .website-settings-panel,
+body[data-theme="dark"] .modal-card,
+body[data-theme="dark"] .tag-modal-card,
+body[data-theme="dark"] .customer-panel,
+body[data-theme="dark"] .manual-add,
+body[data-theme="dark"] .document-card,
+body[data-theme="dark"] .table-wrap,
+body[data-theme="dark"] .product-list-scroll{
+  background:rgba(18,29,46,.96)!important;
+  color:#edf2f7!important;
+  box-shadow:0 2px 12px rgba(0,0,0,.18)!important;
+}
+body[data-theme="dark"] table,
+body[data-theme="dark"] tbody tr,
+body[data-theme="dark"] tbody td{background:#172338!important;color:#edf2f7!important}
+body[data-theme="dark"] thead th{background:#253852!important;color:#fff!important}
+body[data-theme="dark"] input,
+body[data-theme="dark"] select,
+body[data-theme="dark"] textarea{background:#0d192b!important;color:#f4f7fb!important}
+/* Keep tabs legible without covering the wallpaper outside the menu bar. */
+.tabs{background:rgba(255,255,255,.92)!important}
+body[data-theme="dark"] .tabs{background:rgba(23,35,56,.96)!important}

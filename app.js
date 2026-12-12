@@ -29,6 +29,7 @@ function refreshAuth(){
   $('logoutBtn').classList.toggle('hidden',!user);$('websiteSettingsBtn').classList.toggle('hidden',!user&&!demoMode);
   if(demoMode){$('authPanel').classList.add('hidden');$('appPanel').classList.remove('hidden');}
   if(user){setConnection('Cloud connected',true);$('setupNotice').classList.add('hidden');}
+  const adminEmail=$('adminLoginEmail');if(adminEmail)adminEmail.textContent=user?.email|| (demoMode?'Demo mode · no login email':'Login required');
 }
 async function loadCloud(){
   if(!supa||!user)return;
@@ -127,7 +128,7 @@ function renderProductFormMatches(){
  if(addBtn)addBtn.onclick=()=>{
    $('productId').value='';
    $('productFormTitle').textContent='Add another product';
-   $('pCost').value='';$('pMarkup').value='0';$('pPrice').value='';$('pStock').value='';$('pLow').value='0';
+   $('pCost').value='';$('pMarkup').value='';$('pPrice').value='';$('pStock').value='';$('pLow').value='0';
    $('barcodePreview').textContent='Naye product ko save karte waqt naya unique barcode milega.';
    $('pCost').focus();
  };
@@ -140,7 +141,7 @@ function setupProductFieldSuggestions(){
 function showProductForm(p=null){
  $('productForm').reset();$('productId').value=p?.id||'';$('productFormTitle').textContent=p?'Edit product':'Add product';
  $('pName').value=p?.name||'';$('pCategory').value=p?.category||'';$('pSize').value=p?.size||'';$('pColor').value=p?.color||'';
- $('pCost').value=p?.cost_price??'';$('pMarkup').value=(p&&Number(p.cost_price)>0&&(Number(p.markup_percent||0)===0||p.markup_percent==null)&&Number(p.selling_price)!==Number(p.cost_price)?Math.max(0,((Number(p.selling_price)-Number(p.cost_price))/Number(p.cost_price))*100).toFixed(2):(p?.markup_percent??'0'));$('pPrice').value=p?.selling_price??'';$('pStock').value=p?.stock_qty??'';$('pLow').value=p?.low_stock_at??0;if(!p)updateCalculatedSellingPrice();
+ $('pCost').value=p?.cost_price??'';$('pMarkup').value=(p&&Number(p.cost_price)>0&&(Number(p.markup_percent||0)===0||p.markup_percent==null)&&Number(p.selling_price)!==Number(p.cost_price)?Math.max(0,((Number(p.selling_price)-Number(p.cost_price))/Number(p.cost_price))*100).toFixed(2):(p?.markup_percent??''));$('pPrice').value=p?.selling_price??'';$('pStock').value=p?.stock_qty??'';$('pLow').value=p?.low_stock_at??0;if(!p)updateCalculatedSellingPrice();
  $('barcodePreview').textContent=p?`Barcode: ${p.barcode||p.sku}`:'Naya unique barcode save karte waqt banega.';
  $('productFormPanel').classList.remove('hidden');setupProductFieldSuggestions();renderProductFormMatches();$('pName').focus();
 }
@@ -246,8 +247,10 @@ function setCustomerFields(c){
  $('buyerPhone').value=c.phone||'';
  $('buyerGstin').value=c.gstin||'';
  $('buyerAddress').value=c.address||'';
- $('shipName').value=c.customer_name||'';
- $('shipAddress').value=c.shipping_address||c.address||'';
+ // Shipping inputs are optional in this invoice layout; never fail if absent.
+ const shipName=$('shipName'), shipAddress=$('shipAddress');
+ if(shipName) shipName.value=c.customer_name||'';
+ if(shipAddress) shipAddress.value=c.shipping_address||c.address||'';
 }
 function findCustomerByName(name){
  const q=String(name||'').trim().toLocaleLowerCase();
@@ -257,7 +260,7 @@ async function saveCustomerProfile(){
  const name=($('customerName').value||$('buyerName').value||'').trim();
  if(!$('customerName').value&&name)$('customerName').value=name;
  if(!name)return;
- const profile={customer_name:name,phone:$('customerPhone').value.trim()||$('buyerPhone').value.trim(),gstin:$('customerGstin').value.trim()||$('buyerGstin').value.trim(),address:$('customerAddress').value.trim()||$('buyerAddress').value.trim(),shipping_address:$('shipAddress').value.trim()};
+ const profile={customer_name:name,phone:$('customerPhone').value.trim()||$('buyerPhone').value.trim(),gstin:$('customerGstin').value.trim()||$('buyerGstin').value.trim(),address:$('customerAddress').value.trim()||$('buyerAddress').value.trim(),shipping_address:($('shipAddress')?.value||$('buyerAddress')?.value||$('customerAddress')?.value||'').trim()};
  const old=findCustomerByName(name);
  if(demoMode){
    if(old)Object.assign(old,profile);else customers.push({...profile,id:crypto.randomUUID()});
@@ -301,9 +304,9 @@ function renderCustomers(){
 async function saveDirectoryCustomer(e){
  e.preventDefault();const name=$('directoryName').value.trim();if(!name)return;
  const profile={customer_name:name,phone:$('directoryPhone').value.trim(),gstin:$('directoryGstin').value.trim(),address:$('directoryAddress').value.trim(),shipping_address:$('directoryShipping').value.trim()};
- try{const old=findCustomerByName(name);if(demoMode){if(old)Object.assign(old,profile);else customers.push({...profile,id:crypto.randomUUID()});saveLocal();}
+ try{if(!demoMode&&(!supa||!user))throw new Error('Customer save karne ke liye pehle login karein.');const old=findCustomerByName(name);if(demoMode){if(old)Object.assign(old,profile);else customers.push({...profile,id:crypto.randomUUID()});saveLocal();}
  else{const {data,error}=await supa.from('customer_profiles').upsert({user_id:user.id,...profile},{onConflict:'user_id,customer_name'}).select().single();if(error)throw error;const i=customers.findIndex(c=>String(c.customer_name).toLowerCase()===name.toLowerCase());if(i>=0)customers[i]=data;else customers.push(data);}
- fillCustomerNames();renderCustomers();$('customerDirectoryForm').reset();toast('Customer saved.');
+ fillCustomerNames();renderCustomers();$('customerDirectoryForm').reset();switchTab('customers');toast('Customer saved.');
  }catch(err){toast('Customer save nahi hua: '+err.message,true)}
 }
 function amountInWordsIndian(value){
@@ -415,7 +418,7 @@ $('modalPrintTagsBtn').onclick=()=>{if(!selectedLabels.size){toast('Print karne 
 $('modalPrintMrpBtn').onclick=()=>{if(!selectedLabels.size){toast('Print karne ke liye product select karein.',true);return;}closeTagSelectionModal();printMrpLabels();};
 document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{if(b.dataset.tab==='labels')renderLabels();switchTab(b.dataset.tab)});
 document.querySelectorAll('[data-goto]').forEach(b=>b.onclick=()=>switchTab(b.dataset.goto));
-$('newProductBtn').onclick=()=>showProductForm();$('cancelProductBtn').onclick=()=>$('productFormPanel').classList.add('hidden');$('productForm').onsubmit=submitProduct; $('pCost').addEventListener('input',updateCalculatedSellingPrice);$('pMarkup').addEventListener('input',updateCalculatedSellingPrice);
+$('newProductBtn').onclick=()=>showProductForm();$('cancelProductBtn').onclick=()=>$('productFormPanel').classList.add('hidden');$('productForm').onsubmit=submitProduct;$('customerDirectoryForm').addEventListener('submit',saveDirectoryCustomer); $('pCost').addEventListener('input',updateCalculatedSellingPrice);$('pMarkup').addEventListener('input',updateCalculatedSellingPrice);
 $('productSearch').oninput=renderProducts;$('productPriceSearch').oninput=renderProducts;
 function toggleShownTagSelection(searchId,priceId,buttonId,renderFn){
  const shown=products.filter(p=>matchesNameAndExactPrice(p,$(searchId).value,$(priceId).value));
@@ -468,8 +471,8 @@ $('resetWebsiteSettingsBtn').onclick=async()=>{
 };
 $('customerName').addEventListener('change',()=>{const c=findCustomerByName($('customerName').value);if(c){setCustomerFields(c);toast('Customer details auto-filled.')}});
 $('customerName').addEventListener('input',()=>{const c=findCustomerByName($('customerName').value);if(c)setCustomerFields(c);});
-$('buyerName').addEventListener('change',()=>{const c=findCustomerByName($('buyerName').value);if(c){setCustomerFields(c);$('buyerName').value=c.customer_name;}else $('customerName').value=$('buyerName').value;});
-$('buyerName').addEventListener('input',()=>{if(!$('customerName').value||$('customerName').value===$('buyerName').value)$('customerName').value=$('buyerName').value;});
+$('buyerName').addEventListener('change',()=>{const c=findCustomerByName($('buyerName').value);if(c){setCustomerFields(c);$('buyerName').value=c.customer_name;$('customerName').value=c.customer_name;}else $('customerName').value=$('buyerName').value;});
+$('buyerName').addEventListener('input',()=>{if(!$('customerName').value||$('customerName').value===$('buyerName').value)$('customerName').value=$('buyerName').value;const c=findCustomerByName($('buyerName').value);if(c)setCustomerFields(c);});
 $('customerPhone').addEventListener('input',()=>{$('buyerPhone').value=$('customerPhone').value;});
 $('customerGstin').addEventListener('input',()=>{$('buyerGstin').value=$('customerGstin').value;});
 $('customerAddress').addEventListener('input',()=>{$('buyerAddress').value=$('customerAddress').value;});
@@ -477,6 +480,7 @@ function authEmail(){return $('authEmail').value.trim().toLowerCase()}
 function authReady(){if(!supa){$('authMessage').textContent='Cloud setup nahi hai. config.js aur Supabase setup check karein.';return false}if(!authEmail()){ $('authMessage').textContent='Pehle email address bharein.';return false }return true}
 $('loginBtn').onclick=async()=>{if(!authReady())return;const password=$('authPassword').value;if(!password){$('authMessage').textContent='Password bharein.';return} $('loginBtn').disabled=true;try{const {error}=await supa.auth.signInWithPassword({email:authEmail(),password});$('authMessage').textContent=error?friendlyAuthError(error.message):'Login successful.';if(error)toast(friendlyAuthError(error.message),true)}catch(e){$('authMessage').textContent=friendlyAuthError(e.message)}finally{$('loginBtn').disabled=false}};
 $('signupBtn').onclick=async()=>{if(!authReady())return;const password=$('authPassword').value;if(password.length<8){$('authMessage').textContent='Password kam se kam 8 characters ka hona chahiye.';return} $('signupBtn').disabled=true;try{const {data,error}=await supa.auth.signUp({email:authEmail(),password,options:{emailRedirectTo:window.location.origin+window.location.pathname}});if(error){$('authMessage').textContent='Account nahi bana: '+friendlyAuthError(error.message);return} $('authMessage').textContent=data.session?'Account ban gaya aur login ho gaya.':'Account request ho gayi. Email inbox/spam mein verification link check karein, phir login karein.'}catch(e){$('authMessage').textContent='Account nahi bana: '+friendlyAuthError(e.message)}finally{$('signupBtn').disabled=false}};
+$('forgotEmailBtn').onclick=()=>{$('authMessage').textContent='Login email bhool gaye hain to apne email apps mein “Supabase” ya “JHARKHAND TRADE CENTER” search karein, browser/password manager ke saved logins check karein, ya website ke owner/admin se registered email confirm karein. Privacy aur security ke liye website bina verification kisi account ka email nahi dikha sakti.';};
 $('forgotPasswordBtn').onclick=async()=>{if(!authReady())return;$('forgotPasswordBtn').disabled=true;try{const {error}=await supa.auth.resetPasswordForEmail(authEmail(),{redirectTo:window.location.origin+window.location.pathname});$('authMessage').textContent=error?'Reset email nahi bheja gaya: '+friendlyAuthError(error.message):'Agar is email par account hai, to password reset link bhej diya gaya hai. Inbox aur Spam folder check karein.';if(error)toast(friendlyAuthError(error.message),true)}catch(e){$('authMessage').textContent='Reset email nahi bheja gaya: '+friendlyAuthError(e.message)}finally{$('forgotPasswordBtn').disabled=false}};
 $('saveNewPasswordBtn').onclick=async()=>{if(!supa){$('resetMessage').textContent='Cloud setup available nahi hai.';return}const p1=$('newPassword').value,p2=$('confirmNewPassword').value;if(p1.length<8){$('resetMessage').textContent='Naya password kam se kam 8 characters ka hona chahiye.';return}if(p1!==p2){$('resetMessage').textContent='Dono passwords match nahi karte.';return}$('saveNewPasswordBtn').disabled=true;try{const {error}=await supa.auth.updateUser({password:p1});if(error){$('resetMessage').textContent='Password update nahi hua: '+friendlyAuthError(error.message);return}$('resetMessage').textContent='Password update ho gaya. Ab naye password se login kar sakte hain.';$('newPassword').value='';$('confirmNewPassword').value='';await supa.auth.signOut();user=null;recoveryMode=false;$('resetPanel').classList.add('hidden');$('authPanel').classList.remove('hidden');refreshAuth();$('authMessage').textContent='Naya password save ho gaya. Ab login karein.'}catch(e){$('resetMessage').textContent='Password update nahi hua: '+friendlyAuthError(e.message)}finally{$('saveNewPasswordBtn').disabled=false}};
 $('cancelResetBtn').onclick=()=>{recoveryMode=false;$('resetPanel').classList.add('hidden');$('authPanel').classList.remove('hidden');refreshAuth()};

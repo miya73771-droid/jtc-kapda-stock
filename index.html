@@ -25,7 +25,7 @@
       <label>Email<input id="authEmail" type="email" placeholder="you@example.com" autocomplete="email"></label>
       <label>Password<input id="authPassword" type="password" placeholder="Kam se kam 8 characters" autocomplete="current-password"></label>
     </div>
-    <div class="actions"><button id="loginBtn" class="btn primary">Login</button><button id="signupBtn" class="btn secondary">Create account</button><button id="forgotPasswordBtn" class="btn ghost" type="button">Forgot password?</button></div>
+    <div class="actions"><button id="loginBtn" class="btn primary">Login</button><button id="signupBtn" class="btn secondary">Create account</button><button id="forgotPasswordBtn" class="btn ghost" type="button">Forgot password?</button><button id="forgotEmailBtn" class="btn ghost" type="button">Forgot email?</button></div>
     <p class="small muted">Naya account banane ke liye email aur kam se kam 8 characters ka password bharein.</p>
     <p id="authMessage" class="small muted" role="status" aria-live="polite"></p>
   </section>
@@ -44,6 +44,9 @@
   <section id="appPanel" class="hidden">
     <section id="websiteSettingsPanel" class="panel hidden website-settings-panel">
       <div class="page-heading"><div><h2>Settings</h2><p class="muted">Theme, colour aur apne device ka wallpaper set karein.</p></div><button id="closeWebsiteSettingsBtn" class="btn ghost" type="button">Close</button></div>
+      <section class="admin-account-section" aria-label="Admin account">
+        <div class="admin-email-row"><span id="adminLoginEmail">Login required</span></div>
+      </section>
       <div class="form-grid">
         <label>Theme<select id="siteTheme"><option value="light">Light</option><option value="dark">Dark</option></select></label>
         <label>Background Colour<select id="siteColour"><option value="default">Default</option><option value="red">Red</option><option value="blue">Blue</option><option value="green">Green</option><option value="purple">Purple</option><option value="orange">Orange</option><option value="black">Charcoal</option></select></label>
@@ -87,7 +90,7 @@
             <label>Size<input id="pSize" maxlength="20" placeholder="M, L, 32, Free" autocomplete="off" autocomplete="off"></label>
             <label>Colour<input id="pColor" maxlength="40" placeholder="Blue" autocomplete="off" autocomplete="off"></label>
             <label>Purchase price (₹) *<input id="pCost" type="number" min="0" step="0.01" required placeholder="Enter purchase price"></label>
-            <label>Percentage (%)<input id="pMarkup" type="number" min="0" step="0.01" value="0" placeholder="Enter percentage"></label>
+            <label>Percentage (%)<input id="pMarkup" type="number" min="0" step="0.01" placeholder="Enter percentage"></label>
             <label>Selling price (₹) *<input id="pPrice" type="number" min="0" step="0.01" required placeholder="Auto calculated" readonly></label>
             <label>Opening stock *<input id="pStock" type="number" min="0" step="1" required placeholder="Enter opening stock"></label>
             <label>Low-stock alert at<input id="pLow" type="number" min="0" step="1" value="0"></label>

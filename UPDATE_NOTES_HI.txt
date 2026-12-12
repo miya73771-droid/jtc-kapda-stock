@@ -50,3 +50,21 @@ IMPORTANT
 - Apne working Supabase config.js ko preserve karein. Browser mein sirf public anon/publishable key; service_role/secret key kabhi nahi.
 - Aapne existing project mein migration run karke private bucket banne aur document upload hone ki confirmation di thi. Agar migration pehle hi successfully run hai to bina zarurat SQL dobara run na karein.
 - Yeh code-level/syntax check wala package hai; live GitHub Pages + Supabase par har workflow ka end-to-end test abhi alag se karna hoga.
+
+
+Customer auto-fill correction (12 Dec 2026):
+- Removed unsafe direct access to optional shipName/shipAddress fields when those inputs are not present in the current billing form.
+- Shipping address now safely falls back to Buyer Address or Customer Billing Address.
+- Wholesale Buyer name selection now synchronizes with Customer name and fills saved customer details.
+- Existing database schema, config.js, product, stock, billing, documents and theme files were otherwise preserved.
+
+
+Latest fixes (Customer + Percentage):
+- Percentage (%) field ab default mein blank rahega; calculation blank ko 0% samjhegi.
+- Customer form submit handler attach kiya gaya tha hi nahi; ab Save Customer click par saveDirectoryCustomer chalega, page reload/Overview redirect nahi hoga.
+- Cloud mode mein login check aur save ke baad Customers tab par rehna add kiya.
+\n\nLatest visual adjustment: Admin account email moved to the top of Settings; removed Admin heading and explanatory text so only signed-in email is shown. Removed backdrop blur from panels to keep wallpaper/background sharp.\n
+Product table header: bold + italic typography, transparent header background, clearer divider; dark theme contrast retained.
+
+
+Latest visual correction: wallpaper remains sharp and unblurred; functional panels, tables, rows, and form fields now use readable solid/light surfaces in Light theme and solid dark surfaces in Dark theme. This prevents text and sales-history rows from blending into the wallpaper.
